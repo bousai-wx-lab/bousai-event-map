@@ -47,6 +47,7 @@ class EventCollectionTests(unittest.TestCase):
         self.assertEqual(event_status("【中止】市民防災訓練", []), "cancelled")
         self.assertEqual(event_status("市民防災訓練", [("h2", "日程変更のお知らせ")]), "changed")
         self.assertEqual(comparable_venue("博多区役所および藤田公園"), comparable_venue("博多区役所・藤田公園"))
+        self.assertIn("vehicleRide", activities_for("", [("li", "小型はしご車試乗整理券配布")], "changed"))
 
     def test_the_organizer_allowlist_is_structural(self):
         base = "https://" + "www.city.kawasaki.jp"
