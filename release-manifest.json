@@ -1,10 +1,10 @@
 {
   "files": [
     {
-      "bytes": 3903,
+      "bytes": 4942,
       "mime_type": "application/yaml",
       "path": ".github/workflows/privacy-gate.yml",
-      "sha256": "cc55183f0c2b711e58000c6c8b6b4959b403a5d16949e44e989d740aa77f2f30"
+      "sha256": "2b5eec3c7a45d6cbfd8f2de4db1b37b7b4a3e4442972fac30ba6bf0e3e861123"
     },
     {
       "bytes": 546,
@@ -13,16 +13,16 @@
       "sha256": "a7cfdba0001de170e45c6e38f5f32f8c5d3d3ef5482d8515f7c9540a4ba3a23f"
     },
     {
-      "bytes": 2518,
+      "bytes": 3801,
       "mime_type": "text/markdown",
       "path": "README.md",
-      "sha256": "f03c0bd01894bf8da40259628979c2b63545f11ac51f1d7ed9a77b27053141ba"
+      "sha256": "7318e2952ee90b698fc35d4c7ea1adf8eeabe7a2373200c9f1b1a2c60fce76ed"
     },
     {
-      "bytes": 13783,
+      "bytes": 15078,
       "mime_type": "text/javascript",
       "path": "app.mjs",
-      "sha256": "8bd43dcf650e188b06aa1362dea5d36d4a6a5856e94000788264ff43a66bb985"
+      "sha256": "0bd7128d8dfad325891a50d104aa9de411605fabc63ea86f8e2d247682509ebb"
     },
     {
       "bytes": 4822,
@@ -31,10 +31,10 @@
       "sha256": "cd5533904722e6d8f6a162ec695bc4038123b64f64abada7952f9c4777de7029"
     },
     {
-      "bytes": 5124,
+      "bytes": 5476,
       "mime_type": "text/javascript",
       "path": "event-model.mjs",
-      "sha256": "65864e5ed41f522afb2cd4d45df07d6927519bd29e1d5931955c73fe6009fae6"
+      "sha256": "58b0399f0952a969d68b15d019c878e7bd24e988ad476e39119a61bd78e01f8a"
     },
     {
       "bytes": 273,
@@ -43,22 +43,22 @@
       "sha256": "df6cd0d43c2ea4ab9513176003293386b3b2641e3c8f273314e4efa7d5346400"
     },
     {
-      "bytes": 5893,
+      "bytes": 5935,
       "mime_type": "text/html",
       "path": "index.html",
-      "sha256": "dd323f5183576e3dec20493a1de62d3f5187c3123c6561e596dd51af15977423"
+      "sha256": "5c34e8decdc5addb61698e6fe968306efa23ad873c30f38c58afcce85504daf2"
     },
     {
-      "bytes": 2454,
+      "bytes": 2712,
       "mime_type": "application/json",
       "path": "release-allowlist.json",
-      "sha256": "842b10d29147457ae737b7c3b591d6bdb7f6e37c7ddbd3ba2c5295329b4f2bc2"
+      "sha256": "2bc9e7b53ac16c9bd424bd98c75c711a713c2f8b0649847b34931e7df9eacef8"
     },
     {
-      "bytes": 5189,
+      "bytes": 5958,
       "mime_type": "text/x-python",
       "path": "scripts/build_pages_artifact.py",
-      "sha256": "5300a18bad619fd3775a0210e4a4fd3dfc129fcaea34411a40a265a4b0e0b0d6"
+      "sha256": "21d90824ec9aeacebc26d2dabb9245d25e9cb759432f3db96904f054bb4f32be"
     },
     {
       "bytes": 1795,
@@ -67,10 +67,34 @@
       "sha256": "bef24e1dac5b6900e2ec7bec306a86375ae289dfd106a444891cfc11de011125"
     },
     {
+      "bytes": 19682,
+      "mime_type": "text/x-python",
+      "path": "scripts/collect_events.py",
+      "sha256": "b2c0b18cbb822d0b089e7972486fb60b96a73cfeae573b35aacce61053167a1a"
+    },
+    {
+      "bytes": 9478,
+      "mime_type": "text/x-python",
+      "path": "scripts/event_feed.py",
+      "sha256": "dcffc10f65a2862fadf18e2ffb499ccd64d5bdaa3f32febbe16685d636cbc333"
+    },
+    {
+      "bytes": 23112,
+      "mime_type": "text/x-python",
+      "path": "scripts/event_sources.py",
+      "sha256": "0fe7efcf7c19150b2b929b2be6bed07f3bfc496d54634243f9068c269f795049"
+    },
+    {
       "bytes": 28703,
       "mime_type": "text/x-python",
       "path": "scripts/privacy_gate.py",
       "sha256": "32f3cf1551b433b1a7323e79479479575e979cea1a278ca787a99d22cef03a06"
+    },
+    {
+      "bytes": 4238,
+      "mime_type": "text/x-python",
+      "path": "scripts/test_event_collection.py",
+      "sha256": "82608042f9ce586b3e70b2cdc4351beb7cef001ec6591345a6c800ccc7d6b77b"
     },
     {
       "bytes": 4878,
@@ -115,7 +139,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-03T22:52:50+00:00",
+  "generated_at_utc": "2026-12-03T23:15:45+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }

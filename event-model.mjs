@@ -106,8 +106,16 @@ function validSession(session) {
   return session && validDay(session.start) && validDay(session.end) && session.start <= session.end;
 }
 
+export function hasMapPosition(event) {
+  return Number.isFinite(event.lat) && Number.isFinite(event.lng) &&
+    event.lat >= 20 && event.lat <= 46 && event.lng >= 122 && event.lng <= 154;
+}
+
 export function validateEventData(data) {
-  if (data?.version !== 1 || !validDay(data.checkedOn) || !Array.isArray(data.events)) {
+  if (![1, 2].includes(data?.version) || !validDay(data.checkedOn) || !Array.isArray(data.events)) {
+    throw new Error("Invalid event data");
+  }
+  if (data.version === 2 && (!Number.isFinite(Date.parse(data.generatedAt)) || !data.sources)) {
     throw new Error("Invalid event data");
   }
   const ids = new Set();
@@ -117,11 +125,11 @@ export function validateEventData(data) {
           (key) => typeof event[key] === "string" && event[key].trim() && event[key].length <= 200
         ) ||
         !Array.isArray(event.sessions) || !event.sessions.length || !event.sessions.every(validSession) ||
-        !Array.isArray(event.activities) || !event.activities.length ||
+        !Array.isArray(event.activities) ||
         !event.activities.every((key) => Object.hasOwn(activities, key)) ||
         !validOfficialUrl(event.official) || !["scheduled", "changed", "cancelled", "postponed"].includes(event.status) ||
-        !Number.isFinite(event.lat) || !Number.isFinite(event.lng) ||
-        event.lat < 20 || event.lat > 46 || event.lng < 122 || event.lng > 154) {
+        (!hasMapPosition(event) && (event.lat !== null || event.lng !== null)) ||
+        (data.version === 2 && (!validDay(event.verifiedOn) || event.verifiedOn > data.checkedOn))) {
       throw new Error("Invalid event record");
     }
     ids.add(event.id);

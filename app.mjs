@@ -1,5 +1,5 @@
 import {
-  activities, calendarDays, dateBounds, filterEvents, japanToday,
+  activities, calendarDays, dateBounds, filterEvents, hasMapPosition, japanToday,
   monthBounds, shiftMonth, validateEventData,
 } from "./event-model.mjs";
 
@@ -8,7 +8,7 @@ const today = japanToday();
 const initialMonth = today.slice(0, 7);
 const mobile = window.matchMedia("(max-width: 780px)");
 const state = { calendarMonth: initialMonth, selectedId: "" };
-const statusLabels = { changed: "一部変更あり", cancelled: "中止", postponed: "延期" };
+const statusLabels = { changed: "変更あり", cancelled: "中止", postponed: "延期" };
 const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
 const mapStart = [36.2, 137.4];
 let events = [];
@@ -142,13 +142,19 @@ function renderList(results) {
     const tags = node("ul", "tags");
     event.activities.forEach((kind) => tags.append(node("li", "", activities[kind])));
     const links = node("div", "event-links");
-    const findMap = button("地図で見る");
-    findMap.setAttribute("aria-label", event.title + "を地図で見る");
-    findMap.addEventListener("click", () => {
-      showOnMap(event);
-      if (mobile.matches) get("map-panel").scrollIntoView({ block: "start" });
-    });
-    links.append(officialLink(event), findMap);
+    links.append(officialLink(event));
+    if (hasMapPosition(event)) {
+      const findMap = button("地図で見る");
+      findMap.setAttribute("aria-label", event.title + "を地図で見る");
+      findMap.addEventListener("click", () => {
+        showOnMap(event);
+        if (mobile.matches) get("map-panel").scrollIntoView({ block: "start" });
+      });
+      links.append(findMap);
+    }
+    if (event.verifiedOn) {
+      links.append(node("small", "", "主催者発表の確認 " + event.verifiedOn));
+    }
     item.append(date, node("h3", "", event.title),
       node("p", "event-place", event.prefecture + event.municipality + " · " + event.venue),
       node("p", "event-time", event.time), tags, node("p", "event-note", event.details), links);
@@ -267,11 +273,13 @@ function update({ fit = true } = {}) {
   const error = get("filter-error");
   error.textContent = bounds ? "" : "開催日を入力してください。期間は開始日から終了日の順に指定します。";
   error.hidden = !!bounds;
-  get("result-count").textContent = results.length + "件";
+  const mapped = results.filter(hasMapPosition);
+  get("result-count").textContent = results.length + "件" +
+    (mapped.length !== results.length ? "（地図に " + mapped.length + "件）" : "");
   get("results-title").textContent = get("date-mode").value === "upcoming" ? "開催予定" : "検索結果";
   if (!results.some(({ id }) => id === state.selectedId)) state.selectedId = "";
   renderList(results);
-  renderMap(results, fit);
+  renderMap(mapped, fit);
   renderCalendar(results, bounds);
 }
 
@@ -353,7 +361,22 @@ async function start() {
     return;
   }
   const regions = [...new Set(events.map(({ prefecture }) => prefecture))];
-  get("coverage").textContent = "掲載地域 " + regions.join("・") + " ｜ 主催者発表の確認日 " + data.checkedOn;
+  const coverage = regions.length ? regions.join("・") : "掲載イベントなし";
+  if (data.version === 2) {
+    const updated = new Intl.DateTimeFormat("ja-JP", {
+      timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short",
+    }).format(new Date(data.generatedAt));
+    get("coverage").textContent = "収集 " + updated + "（日本時間） ｜ 掲載地域 " + coverage;
+    const names = { municipalOpenData: "自治体オープンデータ", teamBousai: "TEAM防災ジャパン", bosaiPlus: "Bosai+" };
+    const states = { ok: "確認済み", partial: "一部を確認", unavailable: "取得できず" };
+    const checked = Object.entries(names).map(([key, label]) =>
+      label + " " + (states[data.sources[key]?.state] || "未確認")
+    );
+    get("source-status").textContent = checked.join(" ｜ ") + "。掲載範囲は取得・確認できた地域とイベントです。";
+    get("source-status").hidden = false;
+  } else {
+    get("coverage").textContent = "掲載地域 " + coverage + " ｜ 主催者発表の確認日 " + data.checkedOn;
+  }
   initializeDates();
   populateFilters();
   installControls();

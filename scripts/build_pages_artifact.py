@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 import tarfile
 
 import privacy_gate as gate
+from event_feed import validate_feed
 
 
 # Deploy only browser resources. Operational files remain in the repository.
@@ -20,6 +21,10 @@ EXCLUDED = frozenset({
     "release-allowlist.json",
     "release-manifest.json",
     "scripts/build_release_manifest.py",
+    "scripts/collect_events.py",
+    "scripts/event_feed.py",
+    "scripts/event_sources.py",
+    "scripts/test_event_collection.py",
     "scripts/build_pages_artifact.py",
     "scripts/privacy_gate.py",
     "scripts/test_pages_release.py",
@@ -98,6 +103,7 @@ def build_archive(destination: Path, expected: dict[str, bytes]) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--event-data", type=Path)
     args = parser.parse_args()
     destination = args.output_dir.resolve()
     if destination.is_relative_to(gate.ROOT.resolve()):
@@ -107,6 +113,16 @@ def main() -> None:
     if findings:
         raise SystemExit("PAGES_ARTIFACT_REJECTED: release inventory or bytes failed validation")
     expected = release_files(gate.ROOT, allowlist)
+    if args.event_data:
+        try:
+            incoming = args.event_data.resolve()
+            if args.event_data.is_symlink() or incoming.is_relative_to(gate.ROOT.resolve()):
+                raise ValueError("event feed must be a separate output")
+            payload = incoming.read_bytes()
+            validate_feed(payload)
+            expected["data/events.json"] = payload
+        except (OSError, ValueError, TypeError, KeyError):
+            raise SystemExit("PAGES_ARTIFACT_REJECTED: collected event data failed validation") from None
     archive = build_archive(destination, expected)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     print(f"PAGES_ARTIFACT_OK files={len(expected)} sha256={digest}")

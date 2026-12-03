@@ -1,0 +1,81 @@
+"""Regressions for organizer verification and the dynamic publication boundary."""
+
+from datetime import date
+import json
+from pathlib import Path
+import unittest
+
+from collect_events import (
+    activities_for, comparable_venue, event_status, found_sessions, official_content, venue_from,
+)
+from event_feed import safe_url, validate_feed
+from event_sources import PageParser, dates, government
+
+
+TODAY = date(2026, 12, 4)
+END = date(2027, 4, 3)
+
+
+class EventCollectionTests(unittest.TestCase):
+    def test_japanese_dates_distinguish_ranges_from_separate_days(self):
+        self.assertEqual(dates("令和8年12月12日(土)～13日(日)", TODAY),
+                         [(date(2026, 12, 12), date(2026, 12, 13))])
+        self.assertEqual(dates("令和8年12月12日(土)～12月13日(日)、1月9日", TODAY),
+                         [(date(2026, 12, 12), date(2026, 12, 13)),
+                          (date(2027, 1, 9), date(2027, 1, 9))])
+
+    def test_organizer_announcement_ignores_updates_and_contact(self):
+        parser = PageParser()
+        parser.feed("""
+          <main><h1>令和8年度市民防災訓練</h1><p>公開日: 2026年12月4日</p>
+          <h2>実施日時・会場</h2><p>令和8年12月12日 10:00～12:00</p>
+          <p>会場:市民公園（市内の住所）</p>
+          <h2>訓練内容</h2><p>地震体験。消防車は展示します。</p>
+          <p>はしご車搭乗は中止します。</p>
+          <h2>お問い合わせ先</h2><p>開催日:2027年1月9日</p></main>
+        """)
+        title, blocks = official_content(parser.root, "令和8年度市民防災訓練")
+        self.assertTrue(title)
+        self.assertEqual(found_sessions(blocks, TODAY, TODAY, END),
+                         ((date(2026, 12, 12), date(2026, 12, 12)),))
+        self.assertEqual(venue_from(blocks), "市民公園")
+        self.assertEqual(event_status(title, blocks), "changed")
+        self.assertEqual(activities_for(title, blocks, "changed"), ["drill", "earthquake", "vehicleShow"])
+
+    def test_current_cancellation_vs_contingency(self):
+        self.assertEqual(event_status("市民防災訓練", [("p", "荒天の場合は中止します。")]), "scheduled")
+        self.assertEqual(event_status("【中止】市民防災訓練", []), "cancelled")
+        self.assertEqual(event_status("市民防災訓練", [("h2", "日程変更のお知らせ")]), "changed")
+        self.assertEqual(comparable_venue("博多区役所および藤田公園"), comparable_venue("博多区役所・藤田公園"))
+
+    def test_the_organizer_allowlist_is_structural(self):
+        base = "https://" + "www.city.kawasaki.jp"
+        self.assertEqual(safe_url(base + "/event.html?track=1#anchor", government), base + "/event.html")
+        for bad in (base + ".example/event.html", base + "/%2e%2e/event.html", base + ":8443/event.html",
+                    base + "/wp-admin/event.html", "https://" + "127.0.0.1/event.html"):
+            self.assertFalse(safe_url(bad, government))
+
+    def test_dynamic_feed_rejects_hidden_fields_and_personal_data(self):
+        seed = Path(__file__).resolve().parents[1] / "data" / "events.json"
+        initial = validate_feed(seed.read_bytes(), initial=True)
+        source = {"state": "ok", "checked": 1, "candidates": 1, "accepted": 0}
+        event = {**initial["events"][0], "verifiedOn": "2026-12-04", "lat": None, "lng": None}
+        data = {"version": 2, "checkedOn": "2026-12-04", "generatedAt": "2026-12-04T08:37:00+09:00",
+                "events": [event], "sources": dict.fromkeys(("municipalOpenData", "teamBousai", "bosaiPlus"), source)}
+        encode = lambda: json.dumps(data, ensure_ascii=False).encode()
+        self.assertEqual(validate_feed(encode())["events"][0]["lat"], None)
+        event["contact"] = "dummy"
+        with self.assertRaises(ValueError):
+            validate_feed(encode())
+        del event["contact"]
+        event["venue"] = "連絡先 000-0000-0000"
+        with self.assertRaises(ValueError):
+            validate_feed(encode())
+        event["venue"] = "公園"
+        event["lat"] = 35.1
+        with self.assertRaises(ValueError):
+            validate_feed(encode())
+
+
+if __name__ == "__main__":
+    unittest.main()
