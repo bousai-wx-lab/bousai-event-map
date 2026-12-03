@@ -1,0 +1,121 @@
+{
+  "files": [
+    {
+      "bytes": 3903,
+      "mime_type": "application/yaml",
+      "path": ".github/workflows/privacy-gate.yml",
+      "sha256": "cc55183f0c2b711e58000c6c8b6b4959b403a5d16949e44e989d740aa77f2f30"
+    },
+    {
+      "bytes": 546,
+      "mime_type": "text/html",
+      "path": "404.html",
+      "sha256": "a7cfdba0001de170e45c6e38f5f32f8c5d3d3ef5482d8515f7c9540a4ba3a23f"
+    },
+    {
+      "bytes": 2518,
+      "mime_type": "text/markdown",
+      "path": "README.md",
+      "sha256": "f03c0bd01894bf8da40259628979c2b63545f11ac51f1d7ed9a77b27053141ba"
+    },
+    {
+      "bytes": 13783,
+      "mime_type": "text/javascript",
+      "path": "app.mjs",
+      "sha256": "8bd43dcf650e188b06aa1362dea5d36d4a6a5856e94000788264ff43a66bb985"
+    },
+    {
+      "bytes": 4822,
+      "mime_type": "application/json",
+      "path": "data/events.json",
+      "sha256": "cd5533904722e6d8f6a162ec695bc4038123b64f64abada7952f9c4777de7029"
+    },
+    {
+      "bytes": 5124,
+      "mime_type": "text/javascript",
+      "path": "event-model.mjs",
+      "sha256": "65864e5ed41f522afb2cd4d45df07d6927519bd29e1d5931955c73fe6009fae6"
+    },
+    {
+      "bytes": 273,
+      "mime_type": "image/svg+xml",
+      "path": "icon.svg",
+      "sha256": "df6cd0d43c2ea4ab9513176003293386b3b2641e3c8f273314e4efa7d5346400"
+    },
+    {
+      "bytes": 5893,
+      "mime_type": "text/html",
+      "path": "index.html",
+      "sha256": "dd323f5183576e3dec20493a1de62d3f5187c3123c6561e596dd51af15977423"
+    },
+    {
+      "bytes": 2454,
+      "mime_type": "application/json",
+      "path": "release-allowlist.json",
+      "sha256": "842b10d29147457ae737b7c3b591d6bdb7f6e37c7ddbd3ba2c5295329b4f2bc2"
+    },
+    {
+      "bytes": 5189,
+      "mime_type": "text/x-python",
+      "path": "scripts/build_pages_artifact.py",
+      "sha256": "5300a18bad619fd3775a0210e4a4fd3dfc129fcaea34411a40a265a4b0e0b0d6"
+    },
+    {
+      "bytes": 1795,
+      "mime_type": "text/x-python",
+      "path": "scripts/build_release_manifest.py",
+      "sha256": "bef24e1dac5b6900e2ec7bec306a86375ae289dfd106a444891cfc11de011125"
+    },
+    {
+      "bytes": 28703,
+      "mime_type": "text/x-python",
+      "path": "scripts/privacy_gate.py",
+      "sha256": "32f3cf1551b433b1a7323e79479479575e979cea1a278ca787a99d22cef03a06"
+    },
+    {
+      "bytes": 4878,
+      "mime_type": "text/x-python",
+      "path": "scripts/test_pages_release.py",
+      "sha256": "e6a504bd0a36b6d58831de6b11a3eefd20fb31b362caf6b632267e9939be1f11"
+    },
+    {
+      "bytes": 9522,
+      "mime_type": "text/x-python",
+      "path": "scripts/test_privacy_gate.py",
+      "sha256": "a99ee2a97a62ee1b7e100425081e9366fe15d610b2e4621c1ac49713387dbb66"
+    },
+    {
+      "bytes": 8941,
+      "mime_type": "text/css",
+      "path": "site.css",
+      "sha256": "16a641a20575938881c3821c5ddd11a0c864bec7757bc38e752d6ed4146c951a"
+    },
+    {
+      "bytes": 2692,
+      "mime_type": "text/javascript",
+      "path": "tests/event-model.test.mjs",
+      "sha256": "9f2f2af540b9f1657eea9eaea0c46123817374f7cb1ace42dc4f1d0ecca02d93"
+    },
+    {
+      "bytes": 1395,
+      "mime_type": "text/plain",
+      "path": "vendor/leaflet-LICENSE.txt",
+      "sha256": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb"
+    },
+    {
+      "bytes": 14806,
+      "mime_type": "text/css",
+      "path": "vendor/leaflet.css",
+      "sha256": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
+    },
+    {
+      "bytes": 147552,
+      "mime_type": "text/javascript",
+      "path": "vendor/leaflet.js",
+      "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
+    }
+  ],
+  "generated_at_utc": "2026-12-03T22:52:50+00:00",
+  "schema_version": 1,
+  "tool_slug": "bousai-event-map"
+}

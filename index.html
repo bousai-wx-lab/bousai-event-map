@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self' https://cyberjapandata.gsi.go.jp data:; connect-src 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="地図とカレンダーで、近くの防災イベントを探そう。開催日・エリア・体験内容で絞り込み、主催者の公式情報を確認できます。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ぼうさいみっけ">
+  <meta property="og:description" content="地図とカレンダーで、近くの防災イベントを探そう">
+  <meta property="og:url" content="https://bousai-wx-lab.github.io/bousai-event-map/">
+  <link rel="canonical" href="https://bousai-wx-lab.github.io/bousai-event-map/">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./vendor/leaflet.css">
+  <link rel="stylesheet" href="./site.css">
+  <script defer src="./vendor/leaflet.js"></script>
+  <script type="module" src="./app.mjs"></script>
+  <title>ぼうさいみっけ | Bousai Event Map</title>
+</head>
+<body>
+  <a class="skip" href="#results-title">開催予定へ</a>
+  <header class="masthead">
+    <div class="wrap brand-line">
+      <img class="brand-icon" src="./icon.svg" width="42" height="42" alt="">
+      <div class="brand-copy">
+        <h1>ぼうさいみっけ</h1>
+        <p>地図とカレンダーで、近くの防災イベントを探そう</p>
+      </div>
+      <a class="lab-link" href="https://bousai-wx-lab.com/">Bousai Wx Lab</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="load-status" class="load-status" role="status">イベント情報を読み込んでいます。</p>
+    <div id="tool" hidden>
+      <section class="filters" aria-label="絞り込み">
+        <div class="date-controls">
+          <label>開催日<select id="date-mode">
+            <option value="upcoming">開催予定</option><option value="day">日付を指定</option>
+            <option value="month">月を指定</option><option value="range">期間を指定</option>
+          </select></label>
+          <div class="date-fields">
+            <label id="day-field" hidden>日付<input id="date-day" type="date"></label>
+            <label id="month-field" hidden>対象月<input id="date-month" type="month"></label>
+            <div id="range-field" class="range-fields" hidden>
+              <label>開始日<input id="date-start" type="date"></label>
+              <label>終了日<input id="date-end" type="date"></label>
+            </div>
+          </div>
+        </div>
+        <details id="area-filter" class="filter-details">
+          <summary><span>エリア</span><span id="area-summary">すべて</span></summary>
+          <div id="area-options" class="filter-menu" role="group" aria-label="都道府県・市区町村"></div>
+        </details>
+        <details id="type-filter" class="filter-details">
+          <summary><span>体験内容</span><span id="type-summary">すべて</span></summary>
+          <div id="type-options" class="filter-menu type-menu" role="group" aria-label="体験内容"></div>
+        </details>
+        <button id="reset" class="quiet" type="button">条件をクリア</button>
+      </section>
+      <p id="filter-error" class="notice" role="status" hidden></p>
+      <div class="mode-bar" aria-label="表示切り替え">
+        <div class="segmented" role="group" aria-label="検索結果の表示方法">
+          <button type="button" id="mode-map" aria-pressed="true" aria-controls="map-panel">地図</button>
+          <button type="button" id="mode-calendar" aria-pressed="false" aria-controls="calendar-panel">カレンダー</button>
+        </div>
+        <p id="result-count" role="status"></p>
+      </div>
+      <div class="workspace">
+        <section class="visual" aria-label="地図・カレンダー">
+          <div id="map-panel" class="map-panel">
+            <div id="map" aria-label="掲載イベントの会場地図"></div>
+            <button type="button" id="fit-map" class="map-fit">会場をすべて表示</button>
+            <div id="map-hint" class="map-hint" role="status" hidden></div>
+            <div class="map-credit"><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a></div>
+          </div>
+          <section id="calendar-panel" class="calendar-panel" aria-label="月間カレンダー" hidden>
+            <header class="calendar-head">
+              <button type="button" id="prev-month" aria-label="前の月">‹</button>
+              <h2 id="calendar-title" aria-live="polite"></h2>
+              <button type="button" id="next-month" aria-label="次の月">›</button>
+            </header>
+            <div id="calendar"></div>
+          </section>
+        </section>
+        <section class="results" aria-labelledby="results-title">
+          <h2 id="results-title" tabindex="-1">開催予定</h2>
+          <p id="empty" hidden>掲載中の該当イベントはありません。日付や絞り込み条件を変えて探せます。</p>
+          <ul id="results" class="events"></ul>
+        </section>
+      </div>
+      <footer class="foot">
+        <p id="coverage"></p>
+        <p>地図のピンは会場周辺の目安です。当日の開催状況や参加条件は、各イベントの公式案内をご確認ください。</p>
+      </footer>
+    </div>
+    <noscript><p class="notice">地図とカレンダーを利用するには、ブラウザのJavaScriptを有効にしてください。</p></noscript>
+  </main>
+</body>
+</html>

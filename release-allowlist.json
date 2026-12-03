@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "tool_slug": "bousai-event-map",
+  "allowed_files": [
+    ".github/workflows/privacy-gate.yml",
+    "404.html",
+    "README.md",
+    "app.mjs",
+    "data/events.json",
+    "event-model.mjs",
+    "icon.svg",
+    "index.html",
+    "release-allowlist.json",
+    "release-manifest.json",
+    "scripts/build_pages_artifact.py",
+    "scripts/build_release_manifest.py",
+    "scripts/privacy_gate.py",
+    "scripts/test_pages_release.py",
+    "scripts/test_privacy_gate.py",
+    "site.css",
+    "tests/event-model.test.mjs",
+    "vendor/leaflet-LICENSE.txt",
+    "vendor/leaflet.css",
+    "vendor/leaflet.js"
+  ],
+  "allowed_external_hosts": [
+    "bousai-wx-lab.com",
+    "bousai-wx-lab.github.io",
+    "bugs.chromium.org",
+    "bugzilla.mozilla.org",
+    "cyberjapandata.gsi.go.jp",
+    "github.com",
+    "leafletjs.com",
+    "maps.gsi.go.jp",
+    "www.city.bunkyo.lg.jp",
+    "www.city.chiba.jp",
+    "www.city.fukuoka.lg.jp",
+    "www.city.kisarazu.lg.jp",
+    "www.city.munakata.lg.jp",
+    "www.city.yokohama.lg.jp",
+    "www.town.shimizu.shizuoka.jp"
+  ],
+  "allowed_browser_api_fragments": {
+    "vendor/leaflet.js": {
+      "innerHTML": [
+        "teElement(\"div\")).innerHTML=\"<svg/>\",",
+        "ement(\"div\"),e=(t.innerHTML='<v:shape",
+        "t(\"div\");return e.innerHTML=t,e.first",
+        "ent(\"span\")),o=(n.innerHTML=\" \"+t.nam",
+        "\"a\",i,n);return i.innerHTML=t,i.href=",
+        "axWidth*i)+\"px\",t.innerHTML=e},_getRo",
+        "),this._container.innerHTML=i.join(' ",
+        "ring\"==typeof e)t.innerHTML=e;else{fo",
+        "i.href=\"#close\",i.innerHTML='<span ar",
+        "dChild(e.html)):t.innerHTML=!1!==e.ht"
+      ],
+      "navigator.geolocation": [
+        "navigator.geolocation.watchPosition(e,i,t):navigator.geolocation.getCurrentPosition(e,i,t)",
+        "navigator.geolocation&&navigator.geolocation.clearWatch&&navigator.geolocation.clearWatch(this._locationWatchId)"
+      ]
+    }
+  },
+  "allowed_binary_assets": [],
+  "allowed_historical_binary_assets": [],
+  "allowed_git_identities": [
+    {
+      "name": "nature-wx-lab",
+      "email": "289840956+nature-wx-lab@users.noreply.github.com"
+    }
+  ],
+  "allowed_remote_urls": [
+    "https://github.com/bousai-wx-lab/bousai-event-map",
+    "https://github.com/bousai-wx-lab/bousai-event-map.git"
+  ],
+  "max_file_bytes": 200000,
+  "required_checkout_sha": "11d5960a326750d5838078e36cf38b85af677262",
+  "large_text_files": {}
+}
