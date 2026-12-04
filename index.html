@@ -78,7 +78,10 @@
         </div>
           <section id="calendar-panel" class="calendar-panel" aria-label="月間カレンダー" hidden>
             <header class="calendar-head">
-              <button type="button" id="calendar-today" aria-label="今日のマスへ移動">今日へ</button>
+              <div class="calendar-heading">
+                <h2 id="calendar-month-title" class="calendar-month-title"><span id="calendar-title-year" class="calendar-month-year"></span><span id="calendar-title-month"></span></h2>
+                <button type="button" id="calendar-today" aria-label="今日のマスへ移動">今日へ</button>
+              </div>
               <div class="calendar-navigation">
                 <div class="calendar-month-pickers" role="group" aria-label="表示する年月">
                   <select id="calendar-year-select" aria-label="表示する年"></select>
@@ -90,9 +93,13 @@
                 </div>
               </div>
             </header>
-            <div id="calendar-scroll" class="calendar-scroll" role="region" aria-label="月を縦にスクロール" tabindex="0">
-              <div class="calendar-sheet">
-                <div id="calendar"></div>
+            <p id="calendar-holiday-availability" class="calendar-holiday-availability" hidden></p>
+            <div id="calendar-scroll" class="calendar-scroll" role="region" aria-label="カレンダーを縦にスクロール" tabindex="0">
+              <div id="calendar-sheet" class="calendar-sheet">
+                <div id="calendar-weekdays" class="calendar-weekday-bar">
+                  <div id="calendar-weekday-labels" class="calendar-weekday-labels" aria-hidden="true"></div>
+                </div>
+                <div id="calendar" class="calendar-grid"></div>
                 <footer class="calendar-footer">
                   <details class="calendar-sources">
                     <summary>祝日・記念日の出典</summary>
