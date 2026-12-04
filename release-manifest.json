@@ -31,6 +31,12 @@
       "sha256": "91451e598a11e2b3181ee309097d49a6d4724328269f0de1a862a91b6da83074"
     },
     {
+      "bytes": 24168,
+      "mime_type": "image/png",
+      "path": "assets/bousai-wx-lab-brand-icon.png",
+      "sha256": "45875205de90ef68cdd4da44f61ec9edc6590b855afce00b5cea23814dc29aa7"
+    },
+    {
       "bytes": 4822,
       "mime_type": "application/json",
       "path": "data/events.json",
@@ -49,16 +55,16 @@
       "sha256": "df6cd0d43c2ea4ab9513176003293386b3b2641e3c8f273314e4efa7d5346400"
     },
     {
-      "bytes": 10475,
+      "bytes": 10502,
       "mime_type": "text/html",
       "path": "index.html",
-      "sha256": "5a9e1b5f713d4ae96fd22334a51321a8c1e35ded362a7e07ff3b7884896fb730"
+      "sha256": "6a0828f3b56b91a0a24ddc8788ebc5ed8e59a8deefefbb25f53893dc34ca3484"
     },
     {
-      "bytes": 4609,
+      "bytes": 4941,
       "mime_type": "application/json",
       "path": "release-allowlist.json",
-      "sha256": "d160b1ff4efdc104d2e020acadec1936f8a6a283b98656268c954c020178b463"
+      "sha256": "0a597c6d890802a1c4d7232244d3d4bdbd4cbb5b220a6f056d15b4b2ea517445"
     },
     {
       "bytes": 6111,
@@ -139,10 +145,10 @@
       "sha256": "a99ee2a97a62ee1b7e100425081e9366fe15d610b2e4621c1ac49713387dbb66"
     },
     {
-      "bytes": 19176,
+      "bytes": 19196,
       "mime_type": "text/css",
       "path": "site.css",
-      "sha256": "7f717c9e733b7de6b6552f6055369923e36e2db5c5a9ffac3360226460467ebe"
+      "sha256": "d6d1628d9dcb54c6327e69104c9f5696653b45caa1cf212b311ec442bbed06bc"
     },
     {
       "bytes": 5689,
@@ -169,7 +175,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-04T11:01:53+00:00",
+  "generated_at_utc": "2026-12-04T11:24:23+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }

@@ -40,7 +40,7 @@ h1, h2, h3 { margin: 0; }
 .wrap { width: min(100% - 48px, 1360px); margin-inline: auto; }
 .masthead { background: var(--paper); border-bottom: 1px solid var(--border); }
 .brand-line { display: flex; min-height: 91px; align-items: center; gap: 14px; padding-block: 17px; }
-.brand-icon { flex: none; }
+.brand-icon { flex: none; border-radius: 50%; }
 .brand-copy h1 { font-size: clamp(23px, 3vw, 32px); line-height: 1.18; letter-spacing: .035em; }
 .brand-copy p { margin-top: 5px; font-size: .9rem; color: var(--sub); }
 .lab-link { margin-left: auto; white-space: nowrap; font-size: .82rem; font-weight: 700; }

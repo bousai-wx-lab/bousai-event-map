@@ -7,6 +7,7 @@
     "README.md",
     "app.mjs",
     "assets/bousai-mikke-header_2048x74_r01.png",
+    "assets/bousai-wx-lab-brand-icon.png",
     "data/events.json",
     "event-model.mjs",
     "icon.svg",
@@ -129,6 +130,16 @@
       "sha256": "91451e598a11e2b3181ee309097d49a6d4724328269f0de1a862a91b6da83074",
       "width": 2048,
       "height": 74,
+      "bit_depth": 8,
+      "color_type": 2
+    },
+    {
+      "path": "assets/bousai-wx-lab-brand-icon.png",
+      "mime_type": "image/png",
+      "bytes": 24168,
+      "sha256": "45875205de90ef68cdd4da44f61ec9edc6590b855afce00b5cea23814dc29aa7",
+      "width": 128,
+      "height": 128,
       "bit_depth": 8,
       "color_type": 2
     }
