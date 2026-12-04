@@ -14,8 +14,9 @@ let openChangeDetails;
 const checkOfficialNote = "参加条件や開催直前の変更は、主催者の案内をご確認ください。";
 const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
 const japanBounds = [[24.01, 122.94], [45.55, 145.88]];
-const mapStart = [36.2, 137.4];
+const openingMap = { center: [38.455, 136.642], zoom: 6, width: 1078, height: 775 };
 let events = [];
+let currentResults = [];
 let markers;
 let map;
 let mapError = false;
@@ -47,7 +48,7 @@ function officialLink(event) {
   return link;
 }
 
-function eventStatus(event) {
+function eventStatus(event, idPrefix = "") {
   const label = statusLabels[event.status];
   if (event.status !== "changed" && !event.changes) {
     return node("span", "event-cancelled", label);
@@ -59,7 +60,7 @@ function eventStatus(event) {
   info.setAttribute("aria-hidden", "true");
   trigger.append(info);
   const popup = node("div", "event-change-popover");
-  popup.id = "event-changes-" + event.id;
+  popup.id = idPrefix + "event-changes-" + event.id;
   popup.setAttribute("popover", "auto");
   trigger.setAttribute("popovertarget", popup.id);
   trigger.setAttribute("aria-controls", popup.id);
@@ -303,6 +304,11 @@ function sessionDates(event) {
   ).join("・");
 }
 
+function eventPlace(event) {
+  const area = event.municipality === "市区町村は公式案内" ? event.prefecture : event.prefecture + " " + event.municipality;
+  return area + " · " + event.venue;
+}
+
 function selectEvent(id) {
   state.selectedId = id;
   for (const result of get("results").children) {
@@ -322,6 +328,18 @@ function showOnMap(event) {
   selectEvent(event.id);
 }
 
+function mapEventButton(event) {
+  const control = button("地図で見る");
+  control.setAttribute("aria-label", event.title + "を地図で見る");
+  control.addEventListener("click", () => {
+    const fromTable = !get("result-table-panel").hidden;
+    showOnMap(event);
+    if (mobile.matches) get("map-panel").scrollIntoView({ block: "start" });
+    if (fromTable) markerById.get(event.id)?.getElement()?.focus({ preventScroll: true });
+  });
+  return control;
+}
+
 function renderList(results) {
   const fragment = document.createDocumentFragment();
   for (const event of results) {
@@ -338,21 +356,14 @@ function renderList(results) {
     const links = node("div", "event-links");
     links.append(officialLink(event));
     if (hasMapPosition(event)) {
-      const findMap = button("地図で見る");
-      findMap.setAttribute("aria-label", event.title + "を地図で見る");
-      findMap.addEventListener("click", () => {
-        showOnMap(event);
-        if (mobile.matches) get("map-panel").scrollIntoView({ block: "start" });
-      });
-      links.append(findMap);
+      links.append(mapEventButton(event));
     } else {
       links.append(node("span", "venue-unlocated", "地図上の位置は確認中"));
     }
     if (event.verifiedOn) {
       links.append(node("small", "", "主催者発表の確認 " + event.verifiedOn));
     }
-    const area = event.municipality === "市区町村は公式案内" ? event.prefecture : event.prefecture + " " + event.municipality;
-    item.append(date, node("h3", "", event.title), node("p", "event-place", area + " · " + event.venue));
+    item.append(date, node("h3", "", event.title), node("p", "event-place", eventPlace(event)));
     if (event.time) item.append(node("p", "event-time", event.time));
     if (event.activities.length) item.append(tags);
     if (event.details && event.details !== checkOfficialNote) item.append(node("p", "event-note", event.details));
@@ -362,6 +373,59 @@ function renderList(results) {
   openChangeDetails?.();
   get("results").replaceChildren(fragment);
   get("empty").hidden = results.length > 0;
+}
+
+function resultCount(count) {
+  return "全" + events.length + "件中 " + count + "件";
+}
+
+function renderResultTable() {
+  const fragment = document.createDocumentFragment();
+  for (const event of currentResults) {
+    const row = node("tr");
+    row.dataset.id = event.id;
+    const schedule = node("td", "result-table-schedule");
+    schedule.append(node("strong", "", sessionDates(event)));
+    if (event.time) schedule.append(node("small", "", event.time));
+    if (statusLabels[event.status]) schedule.append(eventStatus(event, "table-"));
+
+    const title = node("th", "result-table-event");
+    title.scope = "row";
+    title.append(node("strong", "", event.title));
+    title.append(node("small", "", eventPlace(event)));
+    if (event.activities.length) title.append(node("small", "", event.activities.map(kind => activities[kind]).join("・")));
+
+    const links = node("td", "result-table-links");
+    links.append(officialLink(event));
+    if (hasMapPosition(event)) links.append(mapEventButton(event));
+    row.append(schedule, title, links);
+    fragment.append(row);
+  }
+  get("result-table-rows").replaceChildren(fragment);
+  get("result-table-scroll").scrollTop = 0;
+  get("result-table-count").textContent = resultCount(currentResults.length) + "を表示";
+  const empty = get("result-table-empty");
+  empty.textContent = get("empty-message").textContent;
+  const hasResults = currentResults.length > 0;
+  empty.hidden = hasResults;
+  get("result-table").hidden = !hasResults;
+}
+
+function setResultTable(open, restoreFocus = true) {
+  const panel = get("result-table-panel");
+  if (panel.hidden === !open) return;
+  openChangeDetails?.();
+  panel.hidden = !open;
+  get("show-result-table").setAttribute("aria-expanded", String(open));
+  get("map-panel").inert = open;
+  get("calendar-panel").inert = open;
+  if (open) {
+    renderResultTable();
+    if (mobile.matches) panel.scrollIntoView({ block: "start" });
+    get("close-result-table").focus({ preventScroll: true });
+  } else if (restoreFocus) {
+    get("show-result-table").focus();
+  }
 }
 
 function fitMap(results) {
@@ -383,6 +447,13 @@ function updateMapHint(hasEvents) {
 }
 
 let mappedEvents = [];
+
+function showOpeningMap() {
+  if (!map || get("map-panel").hidden) return;
+  const { x, y } = map.getSize();
+  const scale = Math.min(x / openingMap.width, y / openingMap.height, 1);
+  map.setView(openingMap.center, map.getScaleZoom(scale, openingMap.zoom), { animate: false });
+}
 
 function showJapan() {
   if (!map || get("map-panel").hidden) return;
@@ -417,7 +488,7 @@ function drawMarkers() {
 function renderMap(results, fit, filtered) {
   mappedEvents = results;
   if (fit && filtered) fitMap(results);
-  else if (fit) showJapan();
+  else if (fit) showOpeningMap();
   get("fit-map").hidden = !map || !filtered || !results.length;
   drawMarkers();
   updateMapHint(results.length > 0);
@@ -430,7 +501,8 @@ function initMap() {
       minZoom: 4, maxZoom: 18, zoomControl: true, attributionControl: false,
       maxBounds: [[18, 114], [51, 158]], maxBoundsViscosity: 0.85,
       scrollWheelZoom: true, doubleClickZoom: true, touchZoom: true, zoomSnap: 0.5,
-    }).setView(mapStart, 5);
+    });
+    showOpeningMap();
     map.zoomControl.getContainer().querySelector(".leaflet-control-zoom-in").setAttribute("aria-label", "拡大");
     map.zoomControl.getContainer().querySelector(".leaflet-control-zoom-out").setAttribute("aria-label", "縮小");
     const tiles = library.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
@@ -454,7 +526,6 @@ function initMap() {
     new ResizeObserver(() => {
       if (!get("map-panel").hidden) map?.invalidateSize({ pan: false });
     }).observe(get("map"));
-    showJapan();
   } catch {
     mapError = true;
     map = null;
@@ -497,6 +568,7 @@ function update({ fit = true } = {}) {
   const { areas, tags, start, end, bounds, query } = filters;
   const searchable = query ? events.filter(event => matchText(event.searchText, query)) : events;
   const results = filterEvents(searchable, bounds, areas, tags);
+  currentResults = results;
   const areaCounts = countFacets(filterEvents(searchable, bounds, undefined, tags), areaKeys, facets.area);
   countFacets(filterEvents(searchable, bounds, areas), event => event.activities, facets.activity);
   for (const { pref, count } of areaGroups) count.textContent = (areaCounts.get(pref) || 0) + "件";
@@ -507,7 +579,7 @@ function update({ fit = true } = {}) {
   }
   error.hidden = !!bounds;
   const filtered = showFilters(filters);
-  const count = "全" + events.length + "件中 " + results.length + "件";
+  const count = resultCount(results.length);
   get("result-count").textContent = count + "を表示";
   get("preview-count").textContent = count;
   get("filter-done").disabled = !bounds;
@@ -519,11 +591,13 @@ function update({ fit = true } = {}) {
   get("map-unlocated").hidden = !unlocated;
   if (!results.some(({ id }) => id === state.selectedId)) state.selectedId = "";
   renderList(results);
+  if (!get("result-table-panel").hidden) renderResultTable();
   renderMap(mapped, fit, filtered);
   renderCalendar(results, bounds);
 }
 
 function setView(view) {
+  setResultTable(false, false);
   const mapWasHidden = get("map-panel").hidden;
   get("map-panel").hidden = view !== "map";
   get("calendar-panel").hidden = view !== "calendar";
@@ -532,7 +606,7 @@ function setView(view) {
   if (view === "map" && map) {
     map.invalidateSize({ pan: false });
     if (mapWasHidden) {
-      if (get("active-filters").hidden) showJapan();
+      if (get("active-filters").hidden) showOpeningMap();
       else fitMap(mappedEvents);
       drawMarkers();
     }
@@ -578,8 +652,8 @@ function resetFilters() {
   if (!get("filter-dialog").open) get("event-query").focus({ preventScroll: true });
 }
 
-function jumpToResults(firstUnlocated = false) {
-  const target = firstUnlocated && get("results").querySelector(".venue-unlocated")?.closest(".event").querySelector("h3") || get("results-title");
+function jumpToUnlocated() {
+  const target = get("results").querySelector(".venue-unlocated")?.closest(".event").querySelector("h3") || get("results-title");
   target.tabIndex = -1;
   target.focus({ preventScroll: true });
   target.scrollIntoView({ block: "start" });
@@ -609,8 +683,12 @@ function installControls() {
   }
   get("filter-close").addEventListener("click", () => dialog.close());
   get("filter-done").addEventListener("click", () => dialog.close());
-  get("jump-results").addEventListener("click", () => jumpToResults());
-  get("map-unlocated").addEventListener("click", () => jumpToResults(true));
+  get("show-result-table").addEventListener("click", () => setResultTable(get("result-table-panel").hidden));
+  get("close-result-table").addEventListener("click", () => setResultTable(false));
+  get("result-table-panel").addEventListener("keydown", event => {
+    if (event.key === "Escape" && !openChangeDetails) setResultTable(false);
+  });
+  get("map-unlocated").addEventListener("click", jumpToUnlocated);
   for (const id of ["reset", "empty-reset", "dialog-reset"]) get(id).addEventListener("click", resetFilters);
   for (const id of ["date-start", "date-end"]) {
     get(id).addEventListener("change", () => {

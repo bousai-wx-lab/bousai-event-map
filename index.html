@@ -49,7 +49,7 @@
           </div>
           <div class="result-bar">
             <p id="result-count" role="status" aria-atomic="true"></p>
-            <button id="jump-results" type="button" aria-controls="results">一覧へ ↓</button>
+            <button id="show-result-table" type="button" aria-controls="result-table-panel" aria-expanded="false">一覧を見る</button>
           </div>
           <div class="segmented" role="group" aria-label="検索結果の表示方法">
             <button type="button" id="mode-map" aria-pressed="true" aria-controls="map-panel">地図</button>
@@ -84,7 +84,24 @@
             </header>
             <div id="calendar"></div>
           </section>
-
+          <section id="result-table-panel" class="result-table-panel" aria-labelledby="result-table-heading" hidden>
+            <header class="result-table-head">
+              <div>
+                <h2 id="result-table-heading">イベント一覧</h2>
+                <p id="result-table-count"></p>
+              </div>
+              <button id="close-result-table" type="button" aria-label="一覧を閉じる">閉じる</button>
+            </header>
+            <div id="result-table-scroll" class="result-table-scroll" role="region" aria-label="イベント一覧の表" tabindex="0">
+              <table id="result-table" aria-labelledby="result-table-heading">
+                <thead>
+                  <tr><th scope="col">開催日・時間</th><th scope="col">イベント・会場</th><th scope="col">案内</th></tr>
+                </thead>
+                <tbody id="result-table-rows"></tbody>
+              </table>
+              <p id="result-table-empty" hidden></p>
+            </div>
+          </section>
       </section>
     </div>
     <dialog id="filter-dialog" aria-labelledby="filter-title">
