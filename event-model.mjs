@@ -110,8 +110,8 @@ export function calendarDays(month, events, selection = monthBounds(month)) {
     const date = isoDay(utcDate(year, number, day));
     const inMonth = date.startsWith(month);
     const visible = inMonth && selection && date >= selection.start && date <= selection.end;
-    const count = visible ? events.filter((event) => matchesDates(event, { start: date, end: date })).length : 0;
-    return { date, inMonth, count };
+    const dayEvents = visible ? events.filter((event) => matchesDates(event, { start: date, end: date })) : [];
+    return { date, inMonth, count: dayEvents.length, events: dayEvents };
   });
 }
 

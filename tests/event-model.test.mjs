@@ -5,6 +5,8 @@ import {
   areaKeys, calendarDays, dateBounds, filterEvents, japanToday, matchText, monthBounds, shiftMonth, validateEventData, validDay,
 } from "../event-model.mjs";
 
+import { calendarNotes } from "../calendar-notes.mjs";
+
 const source = JSON.parse(readFileSync(new URL("../data/events.json", import.meta.url), "utf8"));
 const events = validateEventData(source);
 
@@ -72,7 +74,15 @@ test("calendar clips to the selected window and respects gaps in nonconsecutive 
   const bounds = dateBounds("range", { start: "2026-12-06", end: "2026-12-09" });
   const shown = calendarDays("2026-12", session, bounds).filter(({ count }) => count);
   assert.deepEqual(shown.map(({ date }) => date), ["2026-12-06", "2026-12-08"]);
+  assert.deepEqual(shown.map(({ events }) => events), [session, session]);
   assert.equal(calendarDays("2026-12", session)[0].date, "2026-11-30");
+});
+
+test("calendar notes distinguish official holidays from recurring observances", () => {
+  assert.deepEqual(calendarNotes("2027-03-22"), { holiday: "振替休日", observance: "" });
+  assert.deepEqual(calendarNotes("2026-09-22"), { holiday: "国民の休日", observance: "" });
+  assert.deepEqual(calendarNotes("2027-01-17"), { holiday: "", observance: "防災とボランティアの日" });
+  assert.deepEqual(calendarNotes("2027-01-02"), { holiday: "", observance: "" });
 });
 
 test("invalid links, date windows, coordinates, and duplicate IDs cannot load", () => {

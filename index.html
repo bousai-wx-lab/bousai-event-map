@@ -77,12 +77,44 @@
           <div class="map-credit"><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
         </div>
           <section id="calendar-panel" class="calendar-panel" aria-label="月間カレンダー" hidden>
-            <header class="calendar-head">
-              <button type="button" id="prev-month" aria-label="前の月">‹</button>
-              <h2 id="calendar-title" aria-live="polite"></h2>
-              <button type="button" id="next-month" aria-label="次の月">›</button>
-            </header>
-            <div id="calendar"></div>
+            <div class="calendar-sheet">
+              <header class="calendar-head">
+                <div class="calendar-heading">
+                  <h2 id="calendar-title" aria-live="polite"><span id="calendar-title-year"></span><span id="calendar-title-month"></span></h2>
+                  <button type="button" id="calendar-today" aria-label="今日のマスへ移動"></button>
+                </div>
+                <div class="calendar-month-pickers" role="group" aria-label="表示する年月">
+                  <select id="calendar-year-select" aria-label="表示する年"></select>
+                  <select id="calendar-month-select" aria-label="表示する月"></select>
+                </div>
+                <div class="calendar-month-arrows" role="group" aria-label="前後の月">
+                  <button type="button" id="prev-month" aria-label="前の月">‹</button>
+                  <button type="button" id="next-month" aria-label="次の月">›</button>
+                </div>
+              </header>
+              <div id="calendar"></div>
+              <div id="calendar-preview" class="calendar-preview" popover="auto" role="dialog" aria-labelledby="calendar-preview-date">
+                <header>
+                  <h3 id="calendar-preview-date"></h3>
+                  <strong id="calendar-preview-count"></strong>
+                </header>
+                <p id="calendar-preview-notes" hidden></p>
+                <ul id="calendar-preview-events"></ul>
+                <p id="calendar-preview-empty" hidden>この日の該当イベントはありません。</p>
+                <button type="button" id="calendar-preview-filter">この日で絞る</button>
+              </div>
+              <p id="calendar-holiday-availability" class="calendar-holiday-availability" hidden></p>
+              <footer class="calendar-footer">
+                <div class="calendar-key" aria-label="カレンダー項目">
+                  <span class="calendar-key-holiday">祝日・休日</span>
+                  <span class="calendar-key-observance">記念日</span>
+                </div>
+                <details class="calendar-sources">
+                  <summary>祝日・記念日の出典</summary>
+                  <ul id="calendar-sources-list"></ul>
+                </details>
+              </footer>
+            </div>
           </section>
           <section id="result-table-panel" class="result-table-panel" aria-labelledby="result-table-heading" hidden>
             <header class="result-table-head">

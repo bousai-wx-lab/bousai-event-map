@@ -2,15 +2,21 @@ import {
   activities, areaKeys, calendarDays, dateBounds, filterEvents, hasMapPosition, japanToday,
   matchText, shiftMonth, validateEventData,
 } from "./event-model.mjs";
+import { calendarNotes, holidayCoverage, holidaySource, observances } from "./calendar-notes.mjs";
 
 const get = (id) => document.getElementById(id);
 const today = japanToday();
 const initialMonth = today.slice(0, 7);
+let lastCalendarMonth = initialMonth;
 const mobile = window.matchMedia("(max-width: 780px)");
 const state = { calendarMonth: initialMonth, dateMode: "upcoming", selectedId: "" };
 const statusLabels = { changed: "変更あり", cancelled: "中止", postponed: "延期" };
 const changeDateLabels = { announced: "発表", changed: "変更日", updated: "資料更新", confirmed: "確認" };
 let openChangeDetails;
+let calendarPreviewAnchor;
+let calendarPreviewDate;
+let calendarPreviewPinned = false;
+let calendarPreviewTimer;
 const checkOfficialNote = "参加条件や開催直前の変更は、主催者の案内をご確認ください。";
 const generalEventNotes = [
   checkOfficialNote,
@@ -22,6 +28,7 @@ const japanBounds = [[24.01, 122.94], [45.55, 145.88]];
 const openingMap = { center: [38.455, 136.642], zoom: 6, width: 1078, height: 775 };
 let events = [];
 let currentResults = [];
+let calendarRenderData = { results: [] };
 let markers;
 let map;
 let mapError = false;
@@ -58,6 +65,18 @@ function fullDate(value) {
   const date = node("time", "", year + "年" + Number(month) + "月" + Number(day) + "日");
   date.dateTime = value;
   return date;
+}
+
+function positionPopover(trigger, popup) {
+  const anchor = trigger.getBoundingClientRect();
+  const viewport = document.documentElement;
+  const maxLeft = viewport.clientWidth - popup.offsetWidth - 8;
+  const bottom = viewport.clientHeight - 8;
+  const below = anchor.bottom + 3;
+  const above = anchor.top - popup.offsetHeight - 3;
+  popup.style.left = Math.max(8, Math.min(anchor.left, maxLeft)) + "px";
+  popup.style.top = Math.max(8, Math.min(below + popup.offsetHeight > bottom && above >= 8
+    ? above : below, bottom - popup.offsetHeight)) + "px";
 }
 
 function eventStatus(event, idPrefix = "") {
@@ -99,17 +118,7 @@ function eventStatus(event, idPrefix = "") {
   let pinned = false;
   let leaveTimer;
   let positioning;
-  const position = () => {
-    const anchor = trigger.getBoundingClientRect();
-    const viewport = document.documentElement;
-    const maxLeft = viewport.clientWidth - popup.offsetWidth - 8;
-    const bottom = viewport.clientHeight - 8;
-    const below = anchor.bottom + 3;
-    const above = anchor.top - popup.offsetHeight - 3;
-    popup.style.left = Math.max(8, Math.min(anchor.left, maxLeft)) + "px";
-    popup.style.top = Math.max(8, Math.min(below + popup.offsetHeight > bottom && above >= 8
-      ? above : below, bottom - popup.offsetHeight)) + "px";
-  };
+  const position = () => positionPopover(trigger, popup);
   const close = () => {
     if (popup.matches(":popover-open")) popup.hidePopover();
   };
@@ -585,29 +594,117 @@ function initMap() {
   }
 }
 
-function renderCalendar(results, bounds) {
+function closeCalendarPreview() {
+  const preview = get("calendar-preview");
+  if (preview.matches(":popover-open")) preview.hidePopover();
+}
+
+function moveCalendarPreview() {
+  if (!calendarPreviewAnchor) return;
+  const { top, bottom } = calendarPreviewAnchor.getBoundingClientRect();
+  if (bottom <= 0 || top >= window.innerHeight) closeCalendarPreview();
+  else positionPopover(calendarPreviewAnchor, get("calendar-preview"));
+}
+
+function openCalendarPreview(anchor, date, entries, notes, pin = false) {
+  clearTimeout(calendarPreviewTimer);
+  if (calendarPreviewAnchor === anchor) {
+    calendarPreviewPinned ||= pin;
+    return;
+  }
+  openChangeDetails?.();
+  const preview = get("calendar-preview");
+  calendarPreviewAnchor?.setAttribute("aria-expanded", "false");
+  calendarPreviewAnchor = anchor;
+  calendarPreviewDate = date;
+  calendarPreviewPinned = pin;
+  anchor.setAttribute("aria-expanded", "true");
+  get("calendar-preview-date").replaceChildren(fullDate(date));
+  get("calendar-preview-count").textContent = entries.length + "件";
+  const note = get("calendar-preview-notes");
+  note.textContent = notes.filter(Boolean).join("・");
+  note.hidden = !note.textContent;
+  get("calendar-preview-events").replaceChildren(...entries.map(event => {
+    const item = node("li");
+    item.append(node("strong", "", event.title));
+    if (statusLabels[event.status]) item.append(node("span", "event-cancelled", statusLabels[event.status]));
+    if (event.time) item.append(node("small", "", event.time));
+    item.append(node("small", "", eventPlace(event)));
+    return item;
+  }));
+  get("calendar-preview-empty").hidden = entries.length > 0;
+  get("calendar-preview-filter").hidden = !entries.length;
+  if (!preview.matches(":popover-open")) preview.showPopover();
+  moveCalendarPreview();
+}
+
+function scheduleCalendarPreviewClose(event) {
+  if (event.pointerType !== "mouse") return;
+  clearTimeout(calendarPreviewTimer);
+  calendarPreviewTimer = setTimeout(() => {
+    if (!calendarPreviewPinned) closeCalendarPreview();
+  }, 180);
+}
+
+function renderCalendar() {
+  const { results, bounds, selectedDay } = calendarRenderData;
+  closeCalendarPreview();
   const month = state.calendarMonth;
-  get("calendar-title").textContent = month.slice(0, 4) + "年" + Number(month.slice(5)) + "月";
+  const [year, number] = month.split("-");
+  get("calendar-title-year").textContent = year + "年";
+  get("calendar-title-month").textContent = Number(number) + "月";
+  syncCalendarMonthSelect(month);
   get("prev-month").disabled = month <= initialMonth;
-  get("next-month").disabled = month === "2199-12";
+  get("next-month").disabled = month >= lastCalendarMonth;
+  const holidayAvailability = get("calendar-holiday-availability");
+  holidayAvailability.hidden = month >= holidayCoverage.first && month <= holidayCoverage.last;
+  holidayAvailability.textContent = year + "年の祝日・休日は未収録です。";
   const grid = node("div", "calendar-grid");
-  weekdays.forEach((day) => grid.append(node("span", "weekday", day)));
-  const selectedDay = bounds && bounds.start === bounds.end ? bounds.start : "";
-  for (const { date, inMonth, count } of calendarDays(month, results, bounds)) {
-    const day = button("", inMonth ? "day" : "day outside");
-    day.disabled = !inMonth || date < today;
-    day.append(node("span", "day-number", date.slice(8).replace(/^0/, "")));
+  const weekend = index => index % 7 === 5 ? " saturday" : index % 7 === 6 ? " sunday" : "";
+  weekdays.forEach((label, index) => grid.append(node("span", "weekday" + weekend(index), label)));
+  for (const [index, { date, inMonth, count, events: entries }] of calendarDays(month, results, bounds).entries()) {
+    const { holiday, observance } = inMonth ? calendarNotes(date) : {};
+    const day = button("", "day" + weekend(index));
+    day.disabled = !inMonth || date < today || (date !== today && !count && !holiday && !observance);
+    day.classList.toggle("outside", !inMonth);
+    day.classList.toggle("day-has-events", count > 0);
+    day.classList.toggle("day-holiday", Boolean(holiday));
+    const top = node("span", "day-top");
+    top.append(node("span", "day-number", String(Number(date.slice(8)))));
+    if (count > 0) {
+      const badge = node("span", "day-count", String(count));
+      badge.append(node("span", "day-count-unit", "件"));
+      top.append(badge);
+    }
+    day.append(top);
     if (inMonth) {
       day.dataset.date = date;
-      day.setAttribute("aria-label", shortDay(date) + "、" + count + "件");
-      day.setAttribute("aria-pressed", String(date === selectedDay));
-      if (date === today) day.setAttribute("aria-current", "date");
-      if (count > 0) day.append(node("span", "day-count", count + "件"));
-      day.addEventListener("click", () => {
-        setDates("day", { start: date, end: date });
-        update();
-        get("calendar").querySelector('[data-date="' + date + '"]')?.focus();
-      });
+      day.setAttribute("aria-label", [shortDay(date), date === today ? "今日" : "", count + "件", holiday, observance].filter(Boolean).join("、"));
+      if (date === selectedDay) day.classList.add("day-selected");
+      if (date === today) {
+        day.setAttribute("aria-current", "date");
+        day.append(node("span", "day-today-label", "今日"));
+      }
+      if (holiday) day.append(node("span", "calendar-note calendar-note-holiday", holiday));
+      if (observance) day.append(node("span", "calendar-note calendar-note-observance", observance));
+      if (!day.disabled) {
+        day.setAttribute("popovertarget", "calendar-preview");
+        day.setAttribute("aria-controls", "calendar-preview");
+        day.setAttribute("aria-expanded", "false");
+        day.setAttribute("aria-haspopup", "dialog");
+        day.addEventListener("pointerenter", event => {
+          if (event.pointerType === "mouse") openCalendarPreview(day, date, entries, [holiday, observance]);
+        });
+        day.addEventListener("pointerleave", scheduleCalendarPreviewClose);
+        day.addEventListener("click", event => {
+          event.preventDefault();
+          if (calendarPreviewAnchor === day && calendarPreviewPinned) closeCalendarPreview();
+          else {
+            openCalendarPreview(day, date, entries, [holiday, observance], true);
+            if (event.detail === 0 && entries.length) get("calendar-preview-filter").focus();
+          }
+        });
+      }
     }
     grid.append(day);
   }
@@ -644,10 +741,15 @@ function update({ fit = true } = {}) {
   renderList(results);
   if (!get("result-table-panel").hidden) renderResultTable();
   renderMap(mapped, fit, filtered);
-  renderCalendar(results, bounds);
+  const selectedDay = bounds && bounds.start === bounds.end ? bounds.start : "";
+  const calendarBounds = state.dateMode === "day" ? dateBounds("upcoming", {}, today) : bounds;
+  const calendarResults = state.dateMode === "day" ? filterEvents(searchable, calendarBounds, areas, tags) : results;
+  calendarRenderData = { results: calendarResults, bounds: calendarBounds, selectedDay };
+  renderCalendar();
 }
 
 function setView(view) {
+  closeCalendarPreview();
   setResultTable(false, false);
   const mapWasHidden = get("map-panel").hidden;
   get("map-panel").hidden = view !== "map";
@@ -665,11 +767,117 @@ function setView(view) {
 }
 
 function moveMonth(offset) {
-  state.calendarMonth = shiftMonth(state.calendarMonth, offset);
-  if (["day", "month"].includes(state.dateMode)) {
-    setDates("month", dateBounds("month", { month: state.calendarMonth }));
+  selectCalendarMonth(shiftMonth(state.calendarMonth, offset));
+}
+
+function clampCalendarMonth(month) {
+  if (month < initialMonth) return initialMonth;
+  return month > lastCalendarMonth ? lastCalendarMonth : month;
+}
+
+function selectCalendarMonth(month) {
+  state.calendarMonth = clampCalendarMonth(month);
+  renderCalendar();
+}
+
+function syncCalendarMonthSelect(month) {
+  const [year, number] = month.split("-");
+  get("calendar-year-select").value = year;
+  const picker = get("calendar-month-select");
+  for (const item of picker.options) {
+    const value = year + "-" + item.value;
+    item.disabled = value < initialMonth || value > lastCalendarMonth;
   }
-  update({ fit: false });
+  picker.value = number;
+  picker.disabled = [...picker.options].every(item => item.disabled || item.selected);
+}
+
+function installCalendarWheel() {
+  let lastTime = -Infinity;
+  let direction = 0;
+  let distance = 0;
+  let advanced = false;
+
+  get("calendar").addEventListener("wheel", event => {
+    if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const step = Math.sign(event.deltaY);
+    if (step !== direction || event.timeStamp - lastTime > 180) {
+      distance = 0;
+      advanced = false;
+    }
+    direction = step;
+    lastTime = event.timeStamp;
+
+    const next = shiftMonth(state.calendarMonth, step);
+    if (!advanced && (next < initialMonth || next > lastCalendarMonth)) return;
+    event.preventDefault();
+    if (advanced) return;
+
+    const pixelsPerUnit = [1, 16, 160][event.deltaMode] || 1;
+    distance += Math.abs(event.deltaY) * pixelsPerUnit;
+    if (distance >= 32) {
+      advanced = true;
+      moveMonth(step);
+    }
+  }, { passive: false });
+}
+
+function installCalendarControls() {
+  installCalendarWheel();
+  lastCalendarMonth = holidayCoverage.last > initialMonth ? holidayCoverage.last : initialMonth;
+  for (const event of events) {
+    const last = event.sessions.at(-1).end.slice(0, 7);
+    if (last > lastCalendarMonth) lastCalendarMonth = last;
+  }
+  const yearPicker = get("calendar-year-select");
+  const monthPicker = get("calendar-month-select");
+  for (let year = Number(initialMonth.slice(0, 4)); year <= Number(lastCalendarMonth.slice(0, 4)); year++) {
+    yearPicker.add(new Option(year + "年", String(year)));
+  }
+  yearPicker.disabled = yearPicker.length === 1;
+  for (let number = 1; number <= 12; number++) {
+    monthPicker.add(new Option(number + "月", String(number).padStart(2, "0")));
+  }
+  const jump = () => selectCalendarMonth(yearPicker.value + "-" + monthPicker.value);
+  yearPicker.addEventListener("change", jump);
+  monthPicker.addEventListener("change", jump);
+
+  const now = new Date(today + "T12:00:00+09:00");
+  get("calendar-today").textContent = "今日 " + new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo", month: "long", day: "numeric", weekday: "short",
+  }).format(now);
+  const focusDay = date => get("calendar").querySelector('[data-date="' + date + '"]')?.focus();
+  get("calendar-today").addEventListener("click", () => {
+    selectCalendarMonth(initialMonth);
+    focusDay(today);
+  });
+  const preview = get("calendar-preview");
+  preview.addEventListener("pointerenter", () => clearTimeout(calendarPreviewTimer));
+  preview.addEventListener("pointerleave", scheduleCalendarPreviewClose);
+  preview.addEventListener("beforetoggle", event => {
+    if (event.newState !== "closed") return;
+    clearTimeout(calendarPreviewTimer);
+    calendarPreviewAnchor?.setAttribute("aria-expanded", "false");
+    calendarPreviewAnchor = calendarPreviewDate = undefined;
+    calendarPreviewPinned = false;
+  });
+  get("calendar-preview-filter").addEventListener("click", () => {
+    const date = calendarPreviewDate;
+    setDates("day", { start: date, end: date });
+    update();
+    focusDay(date);
+  });
+  window.addEventListener("resize", moveCalendarPreview);
+  window.addEventListener("scroll", moveCalendarPreview, true);
+
+  const sources = [{ name: "国民の祝日・休日（内閣府）", source: holidaySource }, ...Object.values(observances)];
+  for (const { name, source } of sources) {
+    const item = node("li");
+    const link = node("a", "", name);
+    link.href = source;
+    item.append(link);
+    get("calendar-sources-list").append(item);
+  }
 }
 
 function showFilterSection(id) {
@@ -684,7 +892,7 @@ function showFilterSection(id) {
 function changeDate({ start, end, bounds } = readDates()) {
   if (bounds) {
     const month = (start || end || today).slice(0, 7);
-    state.calendarMonth = month < initialMonth ? initialMonth : month;
+    state.calendarMonth = clampCalendarMonth(month);
   }
   update();
 }
@@ -711,6 +919,7 @@ function jumpToUnlocated() {
 }
 
 function installControls() {
+  installCalendarControls();
   get("mode-map").addEventListener("click", () => setView("map"));
   get("mode-calendar").addEventListener("click", () => setView("calendar"));
   get("prev-month").addEventListener("click", () => moveMonth(-1));
