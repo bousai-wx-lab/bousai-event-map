@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
-  calendarDays, dateBounds, filterEvents, japanToday, monthBounds, shiftMonth, validateEventData, validDay,
+  areaKeys, calendarDays, dateBounds, filterEvents, japanToday, matchText, monthBounds, shiftMonth, validateEventData, validDay,
 } from "../event-model.mjs";
 
 const source = JSON.parse(readFileSync(new URL("../data/events.json", import.meta.url), "utf8"));
@@ -26,6 +26,16 @@ test("inclusive dates, multi-region OR and any selected activity", () => {
   assert.deepEqual(filterEvents(events, dateBounds("range", { start: "2026-12-12", end: "2026-12-05" })), []);
   assert.equal(filterEvents(events, dateBounds("day", { day: "2026-12-12" })).length, 2);
   assert.equal(filterEvents(events, dateBounds("upcoming", {}, "2027-01-01")).length, 2);
+});
+
+test("date shortcuts and city-wide selection include the expected dates and wards", () => {
+  const saturday = { start: "2027-01-02", end: "2027-01-03" };
+  assert.deepEqual(dateBounds("weekend", {}, "2026-12-31"), saturday);
+  assert.deepEqual(dateBounds("weekend", {}, "2027-01-02"), saturday);
+  assert.deepEqual(dateBounds("weekend", {}, "2027-01-03"), { start: "2027-01-03", end: "2027-01-03" });
+  assert.deepEqual(dateBounds("thisMonth", {}, "2026-12-04"), { start: "2026-12-04", end: "2026-12-31" });
+  assert.deepEqual(areaKeys({ prefecture: "神奈川県", municipality: "横浜市神奈川区" }), ["神奈川県", "神奈川県/横浜市神奈川区", "神奈川県/横浜市"]);
+  assert.equal(matchText("横浜市 防災 ABC", "横浜 ＡＢＣ"), true);
 });
 
 test("calendar clips to the selected window and respects gaps in nonconsecutive dates", () => {

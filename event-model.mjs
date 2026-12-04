@@ -50,6 +50,16 @@ export function monthBounds(month) {
 
 export function dateBounds(mode, values, today) {
   if (mode === "upcoming") return { start: today, end: "2199-12-31" };
+  if (mode === "today") return { start: today, end: today };
+  if (mode === "thisMonth") return { start: today, end: monthBounds(today.slice(0, 7)).end };
+  if (mode === "weekend") {
+    const [year, month, day] = today.split("-").map(Number);
+    const date = utcDate(year, month, day);
+    const weekday = date.getUTCDay();
+    const saturday = weekday === 0 ? date : utcDate(year, month, day + 6 - weekday);
+    const sunday = weekday === 0 ? date : utcDate(year, month, day + 7 - weekday);
+    return { start: isoDay(saturday), end: isoDay(sunday) };
+  }
   if (mode === "day") return validDay(values.day) ? { start: values.day, end: values.day } : null;
   if (mode === "month") return monthBounds(values.month);
   if (mode === "range" && validDay(values.start) && validDay(values.end) && values.start <= values.end) {
@@ -58,8 +68,18 @@ export function dateBounds(mode, values, today) {
   return null;
 }
 
+export function matchText(value, query) {
+  const normalize = (text) => text.normalize("NFKC").toLocaleLowerCase("ja");
+  const text = normalize(value);
+  return normalize(query).trim().split(/\s+/).every(term => text.includes(term));
+}
+
 export function areaKeys(event) {
-  return [event.prefecture, event.prefecture + "/" + event.municipality];
+  const { prefecture, municipality } = event;
+  const city = municipality.match(/^(.+?市).+区$/)?.[1];
+  const keys = [prefecture, prefecture + "/" + municipality];
+  if (city) keys.push(prefecture + "/" + city);
+  return keys;
 }
 
 function matchesDates(event, bounds) {

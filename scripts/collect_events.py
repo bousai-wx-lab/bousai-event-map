@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from event_feed import JAPAN, MAX_BYTES, MAX_EVENTS, NOTE, STALE_NOTE, clean_text, coordinates, iso_day, validate_feed
+from event_feed import JAPAN, MAX_BYTES, MAX_EVENTS, NOTE, STALE_NOTE, clean_text, coordinates, iso_day, official_host, safe_url, validate_feed
 from event_sources import (
     CollectionError, DATE_HEADER, KEYWORDS, PLACE_HEADER, Lead, NotModified, bosai, catalog, dates, fetch,
     fire_calendar, government, kawasaki, links, municipality, norm, organizer_notices, overlaps, page, region, team,
@@ -44,6 +44,8 @@ TIME = re.compile(r"(午前|午後)?\s*(\d{1,2})(?::(\d{2})|時\s*(?:(\d{1,2})�
 WINDOW = 400
 MAX_OFFICIAL = 1400
 LOCATION_UNKNOWN = "会場は主催者案内へ"
+REVIEWED_VENUES = Path(__file__).with_name("reviewed_event_venues.json")
+VENUE_POSITION_HOSTS = {"www.city.imabari.ehime.jp", "www.city.noda.chiba.jp", "www.city.yawatahama.ehime.jp", "www.openstreetmap.org"}
 
 
 def title_key(value):
@@ -620,6 +622,23 @@ def event_delta(old, new):
     )
 
 
+def apply_reviewed_venues(data, reviews):
+    for event in data["events"]:
+        review = reviews.get(event["id"])
+        if not review or event["lat"] is not None:
+            continue
+        original = (event["official"], event["sessions"], event["venue"], event["status"])
+        confirmed = (review["official"], review["sessions"], review["sourceVenue"], review["status"])
+        if original != confirmed:
+            continue
+        location = {field: review[field] for field in ("venue", "municipality", "lat", "lng")}
+        source = safe_url(review["positionSource"],
+                          lambda host: official_host(host) or host in VENUE_POSITION_HOSTS, query=True)
+        if not coordinates(location["lat"], location["lng"]) or not source:
+            raise ValueError("invalid reviewed venue position or source")
+        event.update(location)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--previous-file", type=Path)
@@ -643,12 +662,16 @@ def main():
         previous = validate_feed(old, initial=True)
         if args.keep_current_feed:
             data = validate_feed(old)
-            payload = old
         else:
             data = collect(previous, datetime.now(JAPAN), full=args.full)
+        reviews = json.loads(REVIEWED_VENUES.read_bytes())
+        apply_reviewed_venues(data, reviews)
+        added, changed, removed = event_delta(previous, data)
+        if args.keep_current_feed and not changed:
+            payload = old
+        else:
             payload = (json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
             validate_feed(payload)
-        added, changed, removed = event_delta(previous, data)
         if args.changes_output:
             changes_output = args.changes_output.resolve()
             if changes_output.is_relative_to(root) or not changes_output.is_file():

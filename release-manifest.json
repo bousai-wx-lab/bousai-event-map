@@ -13,16 +13,16 @@
       "sha256": "a7cfdba0001de170e45c6e38f5f32f8c5d3d3ef5482d8515f7c9540a4ba3a23f"
     },
     {
-      "bytes": 4672,
+      "bytes": 5397,
       "mime_type": "text/markdown",
       "path": "README.md",
-      "sha256": "3ec133b5b4ea88076bc29d8c13798979b67831707139dd2ada21357b4778369b"
+      "sha256": "ebf8e3a3678527bbff8cd27091598a16a504f119722c461b249a8e45e5f3f538"
     },
     {
-      "bytes": 17193,
+      "bytes": 24069,
       "mime_type": "text/javascript",
       "path": "app.mjs",
-      "sha256": "1546f2952d474df14245ede56f01be78bda93bcbf18bfcc824c17e69b2a7216b"
+      "sha256": "bddd9386f310e129f1f2c573bb02e4817d20a1eeaadf1941963b6347e2363406"
     },
     {
       "bytes": 4822,
@@ -31,10 +31,10 @@
       "sha256": "cd5533904722e6d8f6a162ec695bc4038123b64f64abada7952f9c4777de7029"
     },
     {
-      "bytes": 5476,
+      "bytes": 6429,
       "mime_type": "text/javascript",
       "path": "event-model.mjs",
-      "sha256": "58b0399f0952a969d68b15d019c878e7bd24e988ad476e39119a61bd78e01f8a"
+      "sha256": "8d5e2b12a731f736af555952867f01e80ccb7ed9821c468910e586313d708b44"
     },
     {
       "bytes": 273,
@@ -43,22 +43,22 @@
       "sha256": "df6cd0d43c2ea4ab9513176003293386b3b2641e3c8f273314e4efa7d5346400"
     },
     {
-      "bytes": 7412,
+      "bytes": 10889,
       "mime_type": "text/html",
       "path": "index.html",
-      "sha256": "0eff38b414c751527d5354975df8fa6d0f485095a2f7ab8ac8be8366591bcd70"
+      "sha256": "3a6e61f64d85c8ec1d249ef10adc3622d77913b7fac9c4aec27e602751c6d759"
     },
     {
-      "bytes": 3661,
+      "bytes": 4150,
       "mime_type": "application/json",
       "path": "release-allowlist.json",
-      "sha256": "fa344c6b37ec12daebbe62f3fa51a77f39ef60a952a6fe1981ae739a8dca9a4b"
+      "sha256": "30db9821f3d1228ab1304bb42b0d4796d99518927cff92e9df5addbbd7637caa"
     },
     {
-      "bytes": 5958,
+      "bytes": 6000,
       "mime_type": "text/x-python",
       "path": "scripts/build_pages_artifact.py",
-      "sha256": "21d90824ec9aeacebc26d2dabb9245d25e9cb759432f3db96904f054bb4f32be"
+      "sha256": "8058f1f197708ded9fed09c827b3517bd51f704d5e0eee4e4bc37ac219a3dde1"
     },
     {
       "bytes": 1795,
@@ -67,10 +67,10 @@
       "sha256": "bef24e1dac5b6900e2ec7bec306a86375ae289dfd106a444891cfc11de011125"
     },
     {
-      "bytes": 37013,
+      "bytes": 38287,
       "mime_type": "text/x-python",
       "path": "scripts/collect_events.py",
-      "sha256": "4871d573f80f3d5a22f3c02092033e40e57314bad9dbcd56f50752d62cca9d50"
+      "sha256": "c925c176549bd90623b53f7c83e60bec9ca8943b51d5605e47a2550fda1ea3fc"
     },
     {
       "bytes": 10272,
@@ -91,10 +91,16 @@
       "sha256": "32f3cf1551b433b1a7323e79479479575e979cea1a278ca787a99d22cef03a06"
     },
     {
-      "bytes": 7053,
+      "bytes": 30454,
+      "mime_type": "application/json",
+      "path": "scripts/reviewed_event_venues.json",
+      "sha256": "d755d9e93ace37ae5d498b5e6604e825ce3923f1a1db365a82be13724a9bfb30"
+    },
+    {
+      "bytes": 8295,
       "mime_type": "text/x-python",
       "path": "scripts/test_event_collection.py",
-      "sha256": "e1175c96b4fb03cfae2bc4c40d3c053ae063571083027b0b22b499521db68532"
+      "sha256": "b0982f5ae01e3ee43035d89337eeafdb25868dbbeaf72757fbf0a2dbad467cc9"
     },
     {
       "bytes": 4878,
@@ -109,16 +115,16 @@
       "sha256": "a99ee2a97a62ee1b7e100425081e9366fe15d610b2e4621c1ac49713387dbb66"
     },
     {
-      "bytes": 15128,
+      "bytes": 15712,
       "mime_type": "text/css",
       "path": "site.css",
-      "sha256": "4484b4c68a329a75d41def732b19945a0ce88d0276e5a334903f04ed62bfa7d9"
+      "sha256": "c29d56df78747b95324d94fb7d4e102f653abf0b78a8cd1a0c633ea521760c96"
     },
     {
-      "bytes": 2692,
+      "bytes": 3487,
       "mime_type": "text/javascript",
       "path": "tests/event-model.test.mjs",
-      "sha256": "9f2f2af540b9f1657eea9eaea0c46123817374f7cb1ace42dc4f1d0ecca02d93"
+      "sha256": "3fcf5486ee504a47b303b9a9429b766d112a6375088814a91aca314df69b00a5"
     },
     {
       "bytes": 1395,
@@ -139,7 +145,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-04T02:12:24+00:00",
+  "generated_at_utc": "2026-12-04T02:55:56+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }

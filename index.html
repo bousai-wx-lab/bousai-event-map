@@ -19,7 +19,7 @@
   <title>ぼうさいみっけ | Bousai Event Map</title>
 </head>
 <body>
-  <a class="skip" href="#results-title">開催予定へ</a>
+  <a class="skip" href="#results-title">イベント一覧へ</a>
   <header class="masthead">
     <img class="brand-icon" src="./icon.svg" width="32" height="32" alt="">
     <div class="brand-copy">
@@ -35,52 +35,33 @@
     <p id="load-status" class="load-status" role="status">イベント情報を読み込んでいます。</p>
     <div id="tool" class="workspace" hidden>
       <aside class="sidebar" id="sidebar" aria-label="イベントの検索と結果">
-        <div class="search-head">
-          <h2>防災イベントを探す</h2>
-          <button id="reset" class="quiet" type="button">条件をクリア</button>
-        </div>
-        <div class="mode-bar">
+        <section class="search-panel" aria-label="絞り込み">
+          <label class="search-label" for="event-query">イベントを探す</label>
+          <input type="search" id="event-query" placeholder="地名・イベント名・体験で検索" autocomplete="off" maxlength="100">
+          <div class="facet-bar" role="group" aria-label="検索条件">
+            <button type="button" data-filter-section="area-section" aria-haspopup="dialog"><span>地域</span><small id="area-summary">全国</small></button>
+            <button type="button" data-filter-section="date-section" aria-haspopup="dialog"><span>開催日</span><small id="date-summary">指定なし</small></button>
+            <button type="button" data-filter-section="activity-section" aria-haspopup="dialog"><span>体験内容</span><small id="type-summary">指定なし</small></button>
+          </div>
+          <div id="active-filters" class="active-filters" aria-label="適用中の条件" hidden>
+            <div id="filter-chips" class="filter-chips"></div>
+            <button id="reset" class="quiet" type="button">すべて解除</button>
+          </div>
+          <div class="result-bar">
+            <p id="result-count" role="status" aria-atomic="true"></p>
+            <button id="jump-results" type="button" aria-controls="results">一覧へ ↓</button>
+          </div>
           <div class="segmented" role="group" aria-label="検索結果の表示方法">
             <button type="button" id="mode-map" aria-pressed="true" aria-controls="map-panel">地図</button>
             <button type="button" id="mode-calendar" aria-pressed="false" aria-controls="calendar-panel">カレンダー</button>
           </div>
-          <div><p id="result-count" role="status"></p><p id="sidebar-updated"></p></div>
-        </div>
-        <div class="mobile-filter">
-          <button id="filters-toggle" type="button" aria-expanded="false" aria-controls="event-filters">検索条件</button>
-          <button id="mobile-reset" type="button">条件をクリア</button>
-        </div>
-      <section class="filters" id="event-filters" aria-label="絞り込み">
-        <label class="search-label" for="event-query">イベント名・地域・キーワード</label>
-        <input type="search" id="event-query" placeholder="例　千葉 消防車" autocomplete="off">
-        <div class="date-controls">
-          <label>開催日<select id="date-mode">
-            <option value="upcoming">開催予定</option><option value="day">日付を指定</option>
-            <option value="month">月を指定</option><option value="range">期間を指定</option>
-          </select></label>
-          <div class="date-fields">
-            <label id="day-field" hidden>日付<input id="date-day" type="date"></label>
-            <label id="month-field" hidden>対象月<input id="date-month" type="month"></label>
-            <div id="range-field" class="range-fields" hidden>
-              <label>開始日<input id="date-start" type="date"></label>
-              <label>終了日<input id="date-end" type="date"></label>
-            </div>
-          </div>
-        </div>
-        <details id="area-filter" class="filter-details">
-          <summary><span>エリア</span><span id="area-summary">すべて</span></summary>
-          <div id="area-options" class="filter-menu" role="group" aria-label="都道府県・市区町村"></div>
-        </details>
-        <details id="type-filter" class="filter-details">
-          <summary><span>体験内容</span><span id="type-summary">すべて</span></summary>
-          <div id="type-options" class="filter-menu type-menu" role="group" aria-label="体験内容"></div>
-        </details>
-
-      </section>
-      <p id="filter-error" class="notice" role="status" hidden></p>
+        </section>
         <section class="results" aria-labelledby="results-title">
-          <h2 id="results-title" tabindex="-1">開催予定</h2>
-          <p id="empty" hidden>掲載中の該当イベントはありません。日付や絞り込み条件を変えて探せます。</p>
+          <h2 id="results-title" tabindex="-1">イベント一覧</h2>
+          <div id="empty" class="empty-results" hidden>
+            <p id="empty-message">条件に合うイベントがありません。</p>
+            <button id="empty-reset" type="button">条件を解除して全件表示</button>
+          </div>
           <ul id="results" class="events"></ul>
         </section>
       </aside>
@@ -89,10 +70,11 @@
           <div id="map" aria-label="掲載イベントの会場地図"></div>
           <div class="map-actions" aria-label="地図の表示範囲">
             <button type="button" id="japan-map">全国表示</button>
-            <button type="button" id="fit-map">結果の範囲</button>
+            <button type="button" id="fit-map" hidden>該当会場を表示</button>
           </div>
           <div id="map-hint" class="map-hint" role="status" hidden></div>
-          <div class="map-credit"><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a></div>
+          <button id="map-unlocated" class="map-unlocated" type="button" aria-controls="results" hidden></button>
+          <div class="map-credit"><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
         </div>
           <section id="calendar-panel" class="calendar-panel" aria-label="月間カレンダー" hidden>
             <header class="calendar-head">
@@ -105,15 +87,70 @@
 
       </section>
     </div>
+    <dialog id="filter-dialog" aria-labelledby="filter-title">
+      <header class="filter-dialog-head">
+        <h2 id="filter-title">条件で絞り込む</h2>
+        <button id="filter-close" type="button" aria-label="絞り込みを閉じる">閉じる</button>
+      </header>
+      <nav id="filter-tabs" class="filter-tabs" aria-label="条件の種類">
+        <button type="button" data-filter-section="area-section" aria-controls="area-section" aria-pressed="true">地域</button>
+        <button type="button" data-filter-section="date-section" aria-controls="date-section" aria-pressed="false">開催日</button>
+        <button type="button" data-filter-section="activity-section" aria-controls="activity-section" aria-pressed="false">体験内容</button>
+      </nav>
+      <div class="filter-dialog-body">
+        <section id="area-section" class="facet-section" aria-labelledby="area-title">
+          <h3 id="area-title">地域</h3>
+          <label class="field-label" for="area-query">都道府県・市区町村を探す</label>
+          <input type="search" id="area-query" placeholder="例　千葉、川崎" autocomplete="off" maxlength="40">
+          <p id="area-empty" hidden>掲載地域に見つかりません。</p>
+          <div id="area-options" class="area-options"></div>
+        </section>
+        <section id="date-section" class="facet-section" aria-labelledby="date-title">
+          <h3 id="date-title">開催日</h3>
+          <div id="date-presets" class="date-presets" role="group" aria-label="日程から選ぶ">
+            <button type="button" data-date-mode="upcoming" aria-pressed="true">指定なし</button>
+            <button type="button" data-date-mode="today" aria-pressed="false">今日</button>
+            <button type="button" data-date-mode="weekend" aria-pressed="false">今週末</button>
+            <button type="button" data-date-mode="thisMonth" aria-pressed="false">今月</button>
+          </div>
+          <div class="date-controls">
+            <label>日程の指定方法<select id="date-mode">
+              <option value="upcoming">指定なし</option><option value="today">今日</option>
+              <option value="weekend">今週末</option><option value="thisMonth">今月</option>
+              <option value="day">日付を指定</option><option value="month">月を指定</option>
+              <option value="range">期間を指定</option>
+            </select></label>
+            <div class="date-fields">
+              <label id="day-field" hidden>日付<input id="date-day" type="date"></label>
+              <label id="month-field" hidden>対象月<input id="date-month" type="month"></label>
+              <div id="range-field" class="range-fields" hidden>
+                <label>開始日<input id="date-start" type="date"></label>
+                <label>終了日<input id="date-end" type="date"></label>
+              </div>
+            </div>
+          </div>
+          <p id="filter-error" class="notice" role="status" hidden></p>
+        </section>
+        <section id="activity-section" class="facet-section" aria-labelledby="activity-title">
+          <h3 id="activity-title">体験内容</h3>
+          <div id="type-options" class="type-options"></div>
+        </section>
+      </div>
+      <footer class="filter-dialog-foot">
+        <button id="dialog-reset" type="button">条件を解除</button>
+        <button id="filter-done" type="button"><strong id="preview-count" role="status" aria-atomic="true"></strong><span>結果を見る</span></button>
+      </footer>
+    </dialog>
     <dialog id="about-dialog" aria-labelledby="about-title">
       <div class="dialog-head"><h2 id="about-title">ぼうさいみっけの使い方</h2>
         <form method="dialog"><button type="submit">閉じる</button></form>
       </div>
-      <p>日付・地域・体験内容で、地図とカレンダーを同じ条件で絞り込めます。地図はドラッグで移動し、ホイールや二本指で拡大・縮小できます。ピンを押すと、そのイベントの詳細を確認できます。ピンが重なるときは、地図を拡大するか、イベント一覧から詳細を確認できます。</p>
+      <p>最初は掲載中のイベントをすべて表示します。地域・開催日・体験内容を選ぶと、地図・カレンダー・一覧が同時に絞られます。ピンを押すとイベントの詳細が開きます。ピンが重なるときは地図を拡大するか、一覧からイベントをお選びください。</p>
       <div class="foot">
         <p id="coverage"></p>
         <p id="source-status" hidden></p>
-        <p>地図のピンは会場周辺の目安です。当日の開催状況や参加条件は、各イベントの公式案内をご確認ください。</p>
+        <p>地図のピンは開催会場の目安です。複数会場のイベントは代表会場を地図に表示します。当日の会場や参加条件は、各イベントの公式案内をご確認ください。</p>
+        <p>会場位置の確認には、主催者や施設の公式案内、<a href="https://hinanmap.gsi.go.jp/hinanjocp/hinanbasho/koukaidate.html">国土地理院の指定緊急避難場所・指定避難所データ</a>、地理院地図、OpenStreetMapを利用しています。この地図のピンはイベント会場を示します。避難先の指定や開設状況は自治体の最新情報をご確認ください。</p>
       </div>
     </dialog>
     <noscript><p class="notice">地図とカレンダーを利用するには、ブラウザのJavaScriptを有効にしてください。</p></noscript>

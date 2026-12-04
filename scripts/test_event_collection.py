@@ -6,7 +6,8 @@ from pathlib import Path
 import unittest
 
 from collect_events import (
-    active_sessions, activities_for, comparable_venue, deduplicate, event_delta, event_status, found_sessions, official_content, venue_from,
+    active_sessions, activities_for, apply_reviewed_venues, comparable_venue, deduplicate, event_delta, event_status,
+    found_sessions, official_content, venue_from,
 )
 from event_feed import safe_url, validate_feed
 from event_sources import PageParser, dates, government
@@ -17,6 +18,22 @@ END = date(2027, 4, 3)
 
 
 class EventCollectionTests(unittest.TestCase):
+    def test_reviewed_venue_requires_the_same_occurrence_and_preserves_live_coordinates(self):
+        event = {"id": "sample", "official": "https://www.city.yokohama.lg.jp/sample.html",
+                 "sessions": [{"start": "2026-12-05", "end": "2026-12-05"}], "status": "scheduled",
+                 "venue": "会場は主催者案内へ", "municipality": "横浜市", "lat": None, "lng": None}
+        review = {"official": event["official"], "sessions": event["sessions"], "status": event["status"],
+                  "sourceVenue": event["venue"], "venue": "横浜市民防災センター", "municipality": "横浜市神奈川区",
+                  "lat": 35.47, "lng": 139.62, "positionSource": "https://maps.gsi.go.jp/"}
+        changed = {**event, "status": "changed"}
+        located = {**event, "lat": 35.48, "lng": 139.64}
+        for existing in (changed, located):
+            before = existing.copy()
+            apply_reviewed_venues({"events": [existing]}, {"sample": review})
+            self.assertEqual(existing, before)
+        apply_reviewed_venues({"events": [event]}, {"sample": review})
+        self.assertEqual((event["venue"], event["lat"]), ("横浜市民防災センター", 35.47))
+
     def test_japanese_dates_distinguish_ranges_from_separate_days(self):
         self.assertEqual(dates("令和8年12月12日(土)～13日(日)", TODAY),
                          [(date(2026, 12, 12), date(2026, 12, 13))])

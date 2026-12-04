@@ -1,6 +1,6 @@
 import {
-  activities, calendarDays, dateBounds, filterEvents, hasMapPosition, japanToday,
-  monthBounds, shiftMonth, validateEventData,
+  activities, areaKeys, calendarDays, dateBounds, filterEvents, hasMapPosition, japanToday,
+  matchText, monthBounds, shiftMonth, validateEventData,
 } from "./event-model.mjs";
 
 const get = (id) => document.getElementById(id);
@@ -9,6 +9,7 @@ const initialMonth = today.slice(0, 7);
 const mobile = window.matchMedia("(max-width: 780px)");
 const state = { calendarMonth: initialMonth, selectedId: "" };
 const statusLabels = { changed: "変更あり", cancelled: "中止", postponed: "延期" };
+const checkOfficialNote = "参加条件や開催直前の変更は、主催者の案内をご確認ください。";
 const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
 const japanBounds = [[24.01, 122.94], [45.55, 145.88]];
 const mapStart = [36.2, 137.4];
@@ -17,7 +18,10 @@ let markers;
 let map;
 let mapError = false;
 let mapsTilesUnavailable = false;
-let markerById = new Map();
+const markerById = new Map();
+const facets = { area: new Map(), activity: new Map() };
+const areaGroups = [];
+const prefectureOrder = "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
 
 function node(tag, className = "", text = "") {
   const element = document.createElement(tag);
@@ -41,13 +45,15 @@ function officialLink(event) {
   return link;
 }
 
-function checkOption(name, value, title, className = "") {
-  const label = node("label", className);
+function checkOption(name, value, title) {
+  const label = node("label", "facet-option");
   const input = node("input");
   input.type = "checkbox";
   input.name = name;
   input.value = value;
-  label.append(input, node("span", "", title));
+  const count = node("span", "facet-count");
+  label.append(input, node("span", "", title), count);
+  facets[name].set(value, { label, input, count, title });
   return label;
 }
 
@@ -55,14 +61,22 @@ function populateFilters() {
   const prefectures = new Map();
   for (const event of events) {
     const cities = prefectures.get(event.prefecture) || new Set();
-    cities.add(event.municipality);
+    if (event.municipality !== "市区町村は公式案内") {
+      for (const key of areaKeys(event).slice(1)) cities.add(key.split("/")[1]);
+    }
     prefectures.set(event.prefecture, cities);
   }
-  for (const [pref, cities] of prefectures) {
-    const group = node("fieldset");
-    group.setAttribute("aria-label", pref);
-    group.append(checkOption("area", pref, pref + " 全域"));
-    for (const city of cities) group.append(checkOption("area", pref + "/" + city, city, "city"));
+  for (const pref of prefectureOrder.filter(key => prefectures.has(key))) {
+    const group = node("details", "area-group");
+    const heading = node("summary", "", pref);
+    const count = node("span", "facet-count");
+    heading.append(count);
+    const options = node("div", "area-cities");
+    options.append(checkOption("area", pref, pref + "全域"));
+    const cities = [...prefectures.get(pref)].sort((a, b) => a.localeCompare(b, "ja"));
+    for (const city of cities) options.append(checkOption("area", pref + "/" + city, city));
+    group.append(heading, options);
+    areaGroups.push({ pref, cities, group, count });
     get("area-options").append(group);
   }
   const present = new Set(events.flatMap((event) => event.activities));
@@ -71,8 +85,25 @@ function populateFilters() {
   }
 }
 
+function findArea() {
+  const query = get("area-query").value.trim();
+  let matches = 0;
+  for (const { pref, cities, group } of areaGroups) {
+    const whole = matchText(pref, query);
+    const matching = cities.filter(city => matchText(pref + city, query));
+    const visible = whole || matching.length > 0;
+    group.hidden = !visible;
+    group.open = query ? visible : cities.some(city => facets.area.get(pref + "/" + city).input.checked);
+    for (const city of cities) {
+      facets.area.get(pref + "/" + city).label.hidden = !whole && !matching.includes(city);
+    }
+    matches += Number(visible);
+  }
+  get("area-empty").hidden = matches > 0;
+}
+
 function picked(name) {
-  return new Set(Array.from(document.querySelectorAll('input[name="' + name + '"]:checked'), (input) => input.value));
+  return new Set([...facets[name]].filter(([, { input }]) => input.checked).map(([key]) => key));
 }
 
 function shortDay(value) {
@@ -92,12 +123,8 @@ function readFilters() {
   get("day-field").hidden = mode !== "day";
   get("month-field").hidden = mode !== "month";
   get("range-field").hidden = mode !== "range";
-  const areas = picked("area");
-  const tags = picked("activity");
-  get("area-summary").textContent = areas.size ? areas.size + "件選択" : "すべて";
-  get("type-summary").textContent = tags.size ? tags.size + "件選択" : "すべて";
   return {
-    areas, tags,
+    mode, areas: picked("area"), tags: picked("activity"), query: get("event-query").value.trim(),
     bounds: dateBounds(mode, {
       day: get("date-day").value, month: get("date-month").value,
       start: get("date-start").value, end: get("date-end").value,
@@ -105,13 +132,54 @@ function readFilters() {
   };
 }
 
-function visibleResults(bounds, areas, tags) {
-  const terms = get("event-query").value.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
-  return filterEvents(events, bounds, areas, tags).filter((event) => {
-    const searchable = [event.title, event.prefecture, event.municipality, event.venue,
-      ...event.activities.map((tag) => activities[tag])].join(" ").normalize("NFKC").toLowerCase();
-    return terms.every((term) => searchable.includes(term));
-  });
+function countFacets(matches, field, options) {
+  const counts = new Map();
+  for (const event of matches) {
+    for (const key of field(event)) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  for (const [key, { count }] of options) count.textContent = (counts.get(key) || 0) + "件";
+  return counts;
+}
+
+function dateLabel(mode, bounds) {
+  if (mode === "day" && bounds) return shortDay(bounds.start);
+  if (mode === "month" && bounds) return Number(bounds.start.slice(5, 7)) + "月";
+  if (mode === "range" && bounds) return shortDay(bounds.start) + "〜" + shortDay(bounds.end);
+  return get("date-mode").selectedOptions[0].textContent;
+}
+
+function showFilters({ mode, bounds, areas, tags, query }) {
+  const areaText = (key) => key.replace("/", " ");
+  const summary = (choices, label, fallback) => choices.size > 1 ? choices.size + "件選択" : choices.size ? label([...choices][0]) : fallback;
+  get("area-summary").textContent = summary(areas, areaText, "全国");
+  get("type-summary").textContent = summary(tags, key => activities[key], "指定なし");
+  get("date-summary").textContent = dateLabel(mode, bounds);
+  for (const preset of get("date-presets").children) {
+    preset.setAttribute("aria-pressed", String(preset.dataset.dateMode === mode));
+  }
+
+  const conditions = [
+    ...[...areas].map(key => [areaText(key), () => { facets.area.get(key).input.checked = false; }]),
+    ...[...tags].map(key => [activities[key], () => { facets.activity.get(key).input.checked = false; }]),
+  ];
+  if (mode !== "upcoming") conditions.push([dateLabel(mode, bounds), () => {
+    initializeDates();
+    state.calendarMonth = initialMonth;
+  }]);
+  if (query) conditions.unshift([query, () => { get("event-query").value = ""; }]);
+  const chips = get("filter-chips");
+  chips.replaceChildren(...conditions.map(([label, remove], index) => {
+    const chip = button(label + " ×", "filter-chip");
+    chip.setAttribute("aria-label", label + "を解除");
+    chip.addEventListener("click", () => {
+      remove();
+      update();
+      (chips.children[index] || chips.lastElementChild || get("event-query")).focus();
+    });
+    return chip;
+  }));
+  get("active-filters").hidden = !conditions.length;
+  return conditions.length > 0;
 }
 
 function sessionDates(event) {
@@ -161,13 +229,18 @@ function renderList(results) {
         if (mobile.matches) get("map-panel").scrollIntoView({ block: "start" });
       });
       links.append(findMap);
+    } else {
+      links.append(node("span", "venue-unlocated", "地図上の位置は確認中"));
     }
     if (event.verifiedOn) {
       links.append(node("small", "", "主催者発表の確認 " + event.verifiedOn));
     }
-    item.append(date, node("h3", "", event.title),
-      node("p", "event-place", event.prefecture + event.municipality + " · " + event.venue),
-      node("p", "event-time", event.time), tags, node("p", "event-note", event.details), links);
+    const area = event.municipality === "市区町村は公式案内" ? event.prefecture : event.prefecture + " " + event.municipality;
+    item.append(date, node("h3", "", event.title), node("p", "event-place", area + " · " + event.venue));
+    if (event.time) item.append(node("p", "event-time", event.time));
+    if (event.activities.length) item.append(tags);
+    if (event.details && event.details !== checkOfficialNote) item.append(node("p", "event-note", event.details));
+    item.append(links);
     fragment.append(item);
   }
   get("results").replaceChildren(fragment);
@@ -187,7 +260,7 @@ function fitMap(results) {
 function updateMapHint(hasEvents) {
   const hint = get("map-hint");
   if (mapError || mapsTilesUnavailable) hint.textContent = "地図を読み込めません。イベント一覧をご利用ください。";
-  else if (!hasEvents) hint.textContent = "この条件で表示できる会場はありません。";
+  else if (!hasEvents) hint.textContent = "この条件で地図に表示できる会場がありません。";
   else hint.textContent = "";
   hint.hidden = !hint.textContent;
 }
@@ -222,9 +295,11 @@ function drawMarkers() {
   if (openId) markerById.get(openId)?.openPopup();
 }
 
-function renderMap(results, fit) {
+function renderMap(results, fit, filtered) {
   mappedEvents = results;
-  if (fit) fitMap(results);
+  if (fit && filtered) fitMap(results);
+  else if (fit) showJapan();
+  get("fit-map").hidden = !map || !filtered || !results.length;
   drawMarkers();
   updateMapHint(results.length > 0);
 }
@@ -300,29 +375,46 @@ function renderCalendar(results, bounds) {
 }
 
 function update({ fit = true } = {}) {
-  const { areas, tags, bounds } = readFilters();
-  const results = visibleResults(bounds, areas, tags);
+  const filters = readFilters();
+  const { areas, tags, bounds, query } = filters;
+  const searchable = query ? events.filter(event => matchText(event.searchText, query)) : events;
+  const results = filterEvents(searchable, bounds, areas, tags);
+  const areaCounts = countFacets(filterEvents(searchable, bounds, undefined, tags), areaKeys, facets.area);
+  countFacets(filterEvents(searchable, bounds, areas), event => event.activities, facets.activity);
+  for (const { pref, count } of areaGroups) count.textContent = (areaCounts.get(pref) || 0) + "件";
   const error = get("filter-error");
-  error.textContent = bounds ? "" : "開催日を入力してください。期間は開始日から終了日の順に指定します。";
+  error.textContent = bounds ? "" : "有効な開催日を入力してください。期間は開始日から終了日の順に指定します。";
   error.hidden = !!bounds;
+  const filtered = showFilters(filters);
+  const count = "全" + events.length + "件中 " + results.length + "件";
+  get("result-count").textContent = count + "を表示";
+  get("preview-count").textContent = count;
+  get("filter-done").disabled = !bounds;
+  get("empty-message").textContent = bounds ? "条件に合うイベントがありません。" : "開催日の条件を確認してください。";
+  get("empty-reset").hidden = !filtered;
   const mapped = results.filter(hasMapPosition);
-  get("result-count").textContent = results.length + "件" +
-    (mapped.length !== results.length ? "（地図に " + mapped.length + "件）" : "");
-  get("results-title").textContent = get("date-mode").value === "upcoming" ? "開催予定" : "検索結果";
+  const unlocated = results.length - mapped.length;
+  get("map-unlocated").textContent = "会場位置を確認中 " + unlocated + "件 · 一覧へ";
+  get("map-unlocated").hidden = !unlocated;
   if (!results.some(({ id }) => id === state.selectedId)) state.selectedId = "";
   renderList(results);
-  renderMap(mapped, fit);
+  renderMap(mapped, fit, filtered);
   renderCalendar(results, bounds);
 }
 
 function setView(view) {
+  const mapWasHidden = get("map-panel").hidden;
   get("map-panel").hidden = view !== "map";
   get("calendar-panel").hidden = view !== "calendar";
   get("mode-map").setAttribute("aria-pressed", String(view === "map"));
   get("mode-calendar").setAttribute("aria-pressed", String(view === "calendar"));
   if (view === "map" && map) {
     map.invalidateSize({ pan: false });
-    drawMarkers();
+    if (mapWasHidden) {
+      if (get("active-filters").hidden) showJapan();
+      else fitMap(mappedEvents);
+      drawMarkers();
+    }
   }
 }
 
@@ -335,6 +427,42 @@ function moveMonth(offset) {
   update({ fit: false });
 }
 
+function showFilterSection(id) {
+  for (const tab of get("filter-tabs").children) {
+    const selected = tab.dataset.filterSection === id;
+    tab.setAttribute("aria-pressed", String(selected));
+    get(tab.dataset.filterSection).hidden = !selected;
+  }
+  get("filter-dialog").querySelector(".filter-dialog-body").scrollTop = 0;
+}
+
+function changeDate() {
+  const { bounds, mode } = readFilters();
+  if (bounds) state.calendarMonth = mode === "upcoming" ? initialMonth : bounds.start.slice(0, 7);
+  update();
+}
+
+function resetFilters() {
+  for (const options of Object.values(facets)) {
+    for (const { input } of options.values()) input.checked = false;
+  }
+  initializeDates();
+  get("event-query").value = "";
+  get("area-query").value = "";
+  state.calendarMonth = initialMonth;
+  state.selectedId = "";
+  findArea();
+  update();
+  if (!get("filter-dialog").open) get("event-query").focus({ preventScroll: true });
+}
+
+function jumpToResults(firstUnlocated = false) {
+  const target = firstUnlocated && get("results").querySelector(".venue-unlocated")?.closest(".event").querySelector("h3") || get("results-title");
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start" });
+}
+
 function installControls() {
   get("mode-map").addEventListener("click", () => setView("map"));
   get("mode-calendar").addEventListener("click", () => setView("calendar"));
@@ -342,46 +470,50 @@ function installControls() {
   get("next-month").addEventListener("click", () => moveMonth(1));
   get("fit-map").addEventListener("click", () => fitMap(mappedEvents));
   get("japan-map").addEventListener("click", showJapan);
-  get("event-query").addEventListener("input", () => update({ fit: false }));
-  get("mobile-reset").addEventListener("click", () => get("reset").click());
+  get("event-query").addEventListener("input", event => { if (!event.isComposing) update(); });
+  get("event-query").addEventListener("compositionend", () => update());
+  get("area-query").addEventListener("input", findArea);
   get("about-open").addEventListener("click", () => get("about-dialog").showModal());
-  get("filters-toggle").addEventListener("click", () => {
-    const open = get("sidebar").classList.toggle("filters-open");
-    get("filters-toggle").setAttribute("aria-expanded", String(open));
-  });
-  for (const id of ["date-mode", "date-day", "date-month", "date-start", "date-end", "area-options", "type-options"]) {
-    get(id).addEventListener("change", () => {
-      const { bounds } = readFilters();
-      if (bounds && id.startsWith("date-")) state.calendarMonth = bounds.start.slice(0, 7);
-      update();
+  const dialog = get("filter-dialog");
+  for (const control of document.querySelectorAll("[data-filter-section]")) {
+    control.addEventListener("click", () => {
+      const id = control.dataset.filterSection;
+      showFilterSection(id);
+      if (!dialog.open) {
+        dialog.showModal();
+        get("filter-tabs").querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+      }
     });
   }
-  get("reset").addEventListener("click", () => {
-    document.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = false; });
-    initializeDates();
-    get("event-query").value = "";
-    state.calendarMonth = initialMonth;
-    state.selectedId = "";
+  get("filter-close").addEventListener("click", () => dialog.close());
+  get("filter-done").addEventListener("click", () => dialog.close());
+  get("jump-results").addEventListener("click", () => jumpToResults());
+  get("map-unlocated").addEventListener("click", () => jumpToResults(true));
+  for (const id of ["reset", "empty-reset", "dialog-reset"]) get(id).addEventListener("click", resetFilters);
+  for (const id of ["date-mode", "date-day", "date-month", "date-start", "date-end"]) get(id).addEventListener("change", changeDate);
+  for (const preset of get("date-presets").children) {
+    preset.addEventListener("click", () => {
+      get("date-mode").value = preset.dataset.dateMode;
+      changeDate();
+    });
+  }
+  get("area-options").addEventListener("change", ({ target }) => {
+    const [pref, city] = target.value.split("/");
+    if (target.checked && city) {
+      facets.area.get(pref).input.checked = false;
+      const parent = city.match(/^(.+?市).+区$/)?.[1];
+      if (parent) facets.area.get(pref + "/" + parent).input.checked = false;
+      if (city.endsWith("市")) {
+        for (const [key, { input }] of facets.area) {
+          if (key.startsWith(target.value) && key.endsWith("区")) input.checked = false;
+        }
+      }
+    } else if (target.checked) {
+      for (const [key, { input }] of facets.area) if (key.startsWith(pref + "/")) input.checked = false;
+    }
     update();
   });
-  for (const details of document.querySelectorAll(".filter-details")) {
-    details.addEventListener("toggle", () => {
-      if (details.open) {
-        document.querySelectorAll(".filter-details[open]").forEach((other) => {
-          if (other !== details) other.open = false;
-        });
-      }
-    });
-    document.addEventListener("click", (event) => {
-      if (!details.contains(event.target)) details.open = false;
-    });
-    details.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && details.open) {
-        details.open = false;
-        details.querySelector("summary").focus();
-      }
-    });
-  }
+  get("type-options").addEventListener("change", () => update());
 }
 
 async function start() {
@@ -395,6 +527,8 @@ async function start() {
     data = await response.json();
     events = validateEventData(data).map((event) => ({
       ...event,
+      searchText: [event.title, event.prefecture + event.municipality, event.venue, event.details,
+        ...event.activities.map(tag => activities[tag])].join(" "),
       sessions: event.sessions.filter(({ end }) => end >= today)
         .map(({ start, end }) => ({ start: start < today ? today : start, end })),
     })).filter((event) => event.sessions.length)
@@ -417,7 +551,6 @@ async function start() {
     );
     get("source-status").textContent = checked.join(" ｜ ") + "。掲載範囲は取得・確認できた地域とイベントです。";
     get("source-status").hidden = false;
-    get("sidebar-updated").textContent = "掲載更新 " + updated;
   } else {
     get("coverage").textContent = "掲載地域 " + coverage + " ｜ 主催者発表の確認日 " + data.checkedOn;
   }

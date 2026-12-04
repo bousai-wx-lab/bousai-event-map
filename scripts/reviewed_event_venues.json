@@ -1,0 +1,890 @@
+{
+  "event-0b88734da8a74e29": {
+    "official": "https://www.city.matsuyama.ehime.jp/kurashi/bosai/sbbousai/sboshirase/fesuta.html",
+    "sessions": [
+      {
+        "start": "2026-12-05",
+        "end": "2026-12-05"
+      }
+    ],
+    "sourceVenue": "松山市総合コミュニティセンター",
+    "status": "scheduled",
+    "venue": "松山市総合コミュニティセンター",
+    "municipality": "松山市",
+    "lat": 33.835962,
+    "lng": 132.754869,
+    "positionSource": "https://www.openstreetmap.org/way/204209299"
+  },
+  "event-804ce184e012788f": {
+    "official": "https://www.city.ginowan.lg.jp/soshiki/shobo/keibouka/11458.html",
+    "sessions": [
+      {
+        "start": "2026-12-05",
+        "end": "2026-12-05"
+      }
+    ],
+    "sourceVenue": "宜野湾市役所 駐車場",
+    "status": "scheduled",
+    "venue": "宜野湾市役所 駐車場",
+    "municipality": "宜野湾市",
+    "lat": 26.28123,
+    "lng": 127.77784,
+    "positionSource": "https://www.city.ginowan.lg.jp/soshiki/kyoiku/1/3/2/3/1/1217.html"
+  },
+  "event-9e5059c16e9eeb27": {
+    "official": "https://www.city.utsunomiya.lg.jp/kenko/iryo/nanbyo/1043760/1048823.html",
+    "sessions": [
+      {
+        "start": "2026-12-11",
+        "end": "2026-12-11"
+      },
+      {
+        "start": "2027-01-14",
+        "end": "2027-01-14"
+      },
+      {
+        "start": "2027-02-12",
+        "end": "2027-02-12"
+      }
+    ],
+    "sourceVenue": "宇都宮市保健所 3階 大会議室",
+    "status": "scheduled",
+    "venue": "宇都宮市保健所 3階 大会議室",
+    "municipality": "宇都宮市",
+    "lat": 36.577497,
+    "lng": 139.895472,
+    "positionSource": "https://www.city.utsunomiya.lg.jp/kenko/kenshin/shisetsu/hokenjo/1004641.html"
+  },
+  "event-2249dafcea4125e5": {
+    "official": "https://bosaifea.com/",
+    "sessions": [
+      {
+        "start": "2026-12-12",
+        "end": "2026-12-13"
+      }
+    ],
+    "sourceVenue": "シンボルプロムナード公園セントラル広場",
+    "status": "scheduled",
+    "venue": "シンボルプロムナード公園セントラル広場",
+    "municipality": "港区",
+    "lat": 35.623428,
+    "lng": 139.772269,
+    "positionSource": "https://bosaifea.com/"
+  },
+  "event-8652689c26c1bb3f": {
+    "official": "https://www.city.oyama.tochigi.jp/kurashi/bosai-bohan/bosai/sonaeru/page010635.html",
+    "sessions": [
+      {
+        "start": "2026-12-12",
+        "end": "2026-12-12"
+      }
+    ],
+    "sourceVenue": "小山総合公園第3駐車場",
+    "status": "scheduled",
+    "venue": "小山総合公園第3駐車場",
+    "municipality": "小山市",
+    "lat": 36.300899,
+    "lng": 139.780485,
+    "positionSource": "https://www.city.oyama.tochigi.jp/map.php?category=7&type=0"
+  },
+  "event-5ab9083611dae17c": {
+    "official": "https://www.city.kawasaki.jp/miyamae/page/0000170854.html",
+    "sessions": [
+      {
+        "start": "2026-12-13",
+        "end": "2026-12-13"
+      }
+    ],
+    "sourceVenue": "宮前区役所4階大会議室",
+    "status": "scheduled",
+    "venue": "宮前区役所4階大会議室",
+    "municipality": "川崎市宮前区",
+    "lat": 35.589055,
+    "lng": 139.578622,
+    "positionSource": "https://www.city.kawasaki.jp/miyamae/page/0000029061.html"
+  },
+  "event-049d665bbd981888": {
+    "official": "https://www.city.okazaki.lg.jp/kurashi/kyukyu/1002492/1017700.html",
+    "sessions": [
+      {
+        "start": "2026-12-16",
+        "end": "2026-12-16"
+      }
+    ],
+    "sourceVenue": "市役所東庁舎1階ロビー",
+    "status": "scheduled",
+    "venue": "市役所東庁舎1階ロビー",
+    "municipality": "岡崎市",
+    "lat": 34.95441,
+    "lng": 137.17455,
+    "positionSource": "https://www.openstreetmap.org/way/464677219"
+  },
+  "event-ed03b04a2d382055": {
+    "official": "https://www.city.yokohama.lg.jp/bousai-kyukyu-bohan/shobo/shokainado/ongakutai/01.html",
+    "sessions": [
+      {
+        "start": "2026-12-20",
+        "end": "2026-12-20"
+      }
+    ],
+    "sourceVenue": "会場は主催者案内へ",
+    "status": "scheduled",
+    "venue": "横浜市民防災センター",
+    "municipality": "横浜市神奈川区",
+    "lat": 35.470966,
+    "lng": 139.617157,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A5%9E%E5%A5%88%E5%B7%9D%E7%9C%8C%E6%A8%AA%E6%B5%9C%E5%B8%82%E7%A5%9E%E5%A5%88%E5%B7%9D%E5%8C%BA%E6%B2%A2%E6%B8%A14-7"
+  },
+  "event-2aed4170506dfdca": {
+    "official": "https://www.city.yokohama.lg.jp/kanko-bunka/kanko-event/eventannai/kyoku-sagasu/shobo/minamidezome2027.html",
+    "sessions": [
+      {
+        "start": "2027-01-05",
+        "end": "2027-01-05"
+      }
+    ],
+    "sourceVenue": "南公会堂及び南消防署ガレージ",
+    "status": "scheduled",
+    "venue": "南公会堂及び南消防署ガレージ",
+    "municipality": "横浜市南区",
+    "lat": 35.434521,
+    "lng": 139.627686,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A5%9E%E5%A5%88%E5%B7%9D%E7%9C%8C%E6%A8%AA%E6%B5%9C%E5%B8%82%E5%8D%97%E5%8C%BA%E6%B5%A6%E8%88%9F%E7%94%BA2%E4%B8%81%E7%9B%AE33%E7%95%AA%E5%9C%B0"
+  },
+  "event-2658f822a0377884": {
+    "official": "https://www.city.osaka.lg.jp/shobo/page/0000692353.html",
+    "sessions": [
+      {
+        "start": "2027-01-06",
+        "end": "2027-01-06"
+      }
+    ],
+    "sourceVenue": "会場は主催者案内へ",
+    "status": "scheduled",
+    "venue": "ATC（アジア太平洋トレードセンター）オズ岸壁周辺",
+    "municipality": "大阪市住之江区",
+    "lat": 34.636962,
+    "lng": 135.412674,
+    "positionSource": "https://www.openstreetmap.org/way/1029554610"
+  },
+  "event-45f80db22a56188b": {
+    "official": "https://www.city.sasebo.lg.jp/syoubou/yobou/dezomesiki.html",
+    "sessions": [
+      {
+        "start": "2027-01-06",
+        "end": "2027-01-06"
+      }
+    ],
+    "sourceVenue": "アルカスSASEBO中ホール",
+    "status": "scheduled",
+    "venue": "アルカスSASEBO中ホール",
+    "municipality": "佐世保市",
+    "lat": 33.165546,
+    "lng": 129.724213,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/42202_2.csv"
+  },
+  "event-d77d384de1acda35": {
+    "official": "https://www.city.funabashi.lg.jp/kurashi/shoubou/001/p121321.html",
+    "sessions": [
+      {
+        "start": "2027-01-09",
+        "end": "2027-01-09"
+      }
+    ],
+    "sourceVenue": "船橋アリーナ",
+    "status": "scheduled",
+    "venue": "船橋アリーナ",
+    "municipality": "船橋市",
+    "lat": 35.729577,
+    "lng": 140.051877,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/12204_2.csv"
+  },
+  "event-dea764f2c1c5c7aa": {
+    "official": "https://www.city.amagasaki.hyogo.jp/kurashi/syobo/infomation/1023629.html",
+    "sessions": [
+      {
+        "start": "2027-01-09",
+        "end": "2027-01-09"
+      }
+    ],
+    "sourceVenue": "あましんアルカイックホール・オクト",
+    "status": "scheduled",
+    "venue": "あましんアルカイックホール・オクト",
+    "municipality": "尼崎市",
+    "lat": 34.720956,
+    "lng": 135.42137,
+    "positionSource": "https://www.openstreetmap.org/way/1105092401"
+  },
+  "pdf-2c911be19b6c7164": {
+    "official": "https://www.city.fukuoka.lg.jp/shisei/kouhou-hodo/hodo-happyo/2026/documents/261117reiwa9nenshobodezomeshiki.pdf",
+    "sessions": [
+      {
+        "start": "2027-01-09",
+        "end": "2027-01-09"
+      }
+    ],
+    "sourceVenue": "マリンメッセ福岡A館",
+    "status": "scheduled",
+    "venue": "マリンメッセ福岡A館",
+    "municipality": "福岡市博多区",
+    "lat": 33.607242,
+    "lng": 130.402076,
+    "positionSource": "https://fkmachi.city.fukuoka.lg.jp/facilities/detail/25fb9588-c047-424a-b2be-d08f372a45d7"
+  },
+  "regional-2e4713cc3692f40d": {
+    "official": "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html",
+    "sessions": [
+      {
+        "start": "2027-01-09",
+        "end": "2027-01-09"
+      }
+    ],
+    "sourceVenue": "鎌ケ谷市総合福祉保健センター",
+    "status": "scheduled",
+    "venue": "鎌ケ谷市総合福祉保健センター",
+    "municipality": "鎌ケ谷市",
+    "lat": 35.776749,
+    "lng": 140.000581,
+    "positionSource": "https://wwwp.pref.chiba.lg.jp/pbbfmap/facility/2127"
+  },
+  "regional-33c0bb0d3fde9824": {
+    "official": "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html",
+    "sessions": [
+      {
+        "start": "2027-01-09",
+        "end": "2027-01-09"
+      }
+    ],
+    "sourceVenue": "我孫子市民体育館",
+    "status": "scheduled",
+    "venue": "我孫子市民体育館",
+    "municipality": "我孫子市",
+    "lat": 35.876244,
+    "lng": 140.100098,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%8D%83%E8%91%89%E7%9C%8C%E6%88%91%E5%AD%AB%E5%AD%90%E5%B8%82%E5%8F%A4%E6%88%B8696%E7%95%AA%E5%9C%B0"
+  },
+  "regional-4155d50b7dfae74c": {
+    "official": "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html",
+    "sessions": [
+      {
+        "start": "2027-01-09",
+        "end": "2027-01-09"
+      }
+    ],
+    "sourceVenue": "国府台市民体育館",
+    "status": "scheduled",
+    "venue": "国府台市民体育館",
+    "municipality": "市川市",
+    "lat": 35.743843,
+    "lng": 139.905426,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%8D%83%E8%91%89%E7%9C%8C%E5%B8%82%E5%B7%9D%E5%B8%82%E5%9B%BD%E5%BA%9C%E5%8F%B01%E4%B8%81%E7%9B%AE6-4"
+  },
+  "regional-80003232c783f69b": {
+    "official": "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html",
+    "sessions": [
+      {
+        "start": "2027-01-09",
+        "end": "2027-01-09"
+      }
+    ],
+    "sourceVenue": "キッコーマンアリーナ",
+    "status": "scheduled",
+    "venue": "キッコーマンアリーナ",
+    "municipality": "流山市",
+    "lat": 35.858916,
+    "lng": 139.917646,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/12220_1.csv"
+  },
+  "regional-a8e3cecd84988e68": {
+    "official": "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html",
+    "sessions": [
+      {
+        "start": "2027-01-09",
+        "end": "2027-01-09"
+      }
+    ],
+    "sourceVenue": "松戸市消防訓練センター",
+    "status": "scheduled",
+    "venue": "松戸市消防訓練センター",
+    "municipality": "松戸市",
+    "lat": 35.810143,
+    "lng": 139.941299,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%8D%83%E8%91%89%E7%9C%8C%E6%9D%BE%E6%88%B8%E5%B8%82%E5%85%AB%E3%82%B1%E5%B4%8E4%E4%B8%81%E7%9B%AE50-2"
+  },
+  "event-3b4088a2a251c3df": {
+    "official": "https://www.city.higashihiroshima.lg.jp/soshiki/shobo/3/3/46428.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "会場は主催者案内へ",
+    "status": "scheduled",
+    "venue": "東広島市消防局",
+    "municipality": "東広島市",
+    "lat": 34.425254,
+    "lng": 132.7575,
+    "positionSource": "https://www.openstreetmap.org/way/607043173"
+  },
+  "event-42cde810d9f53365": {
+    "official": "https://www.city.matsubara.lg.jp/docs/3175777.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "大和川西運動広場",
+    "status": "scheduled",
+    "venue": "大和川西運動広場",
+    "municipality": "松原市",
+    "lat": 34.597411,
+    "lng": 135.535302,
+    "positionSource": "https://www.city.matsubara.lg.jp/docs/1342453.html"
+  },
+  "event-56d4f554eb8d47f2": {
+    "official": "https://www.city.kyoto.lg.jp/shobo/page/0000360202.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "会場は主催者案内へ",
+    "status": "scheduled",
+    "venue": "ロームシアター京都周辺",
+    "municipality": "京都市左京区",
+    "lat": 35.014297,
+    "lng": 135.781448,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E4%BA%AC%E9%83%BD%E5%BA%9C%E4%BA%AC%E9%83%BD%E5%B8%82%E5%B7%A6%E4%BA%AC%E5%8C%BA%E5%B2%A1%E5%B4%8E%E6%9C%80%E5%8B%9D%E5%AF%BA%E7%94%BA13"
+  },
+  "event-678f7b277ce70c0c": {
+    "official": "https://www.city.nagoya.jp/bousai/shoubou/1013262/1012722/1052144.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "名古屋港ガーデンふ頭",
+    "status": "scheduled",
+    "venue": "名古屋港ガーデンふ頭",
+    "municipality": "名古屋市港区",
+    "lat": 35.090343,
+    "lng": 136.88269,
+    "positionSource": "https://www.openstreetmap.org/way/247357871"
+  },
+  "event-7df4be6bec6ceba8": {
+    "official": "https://www.city.yokohama.lg.jp/city-info/koho-kocho/press/shobo/2026/1015dezome2027.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "横浜赤レンガ倉庫イベント広場周辺",
+    "status": "scheduled",
+    "venue": "横浜赤レンガ倉庫イベント広場周辺",
+    "municipality": "横浜市中区",
+    "lat": 35.452679,
+    "lng": 139.642881,
+    "positionSource": "https://www.city.yokohama.lg.jp/city-info/koho-kocho/press/shobo/2026/1015dezome2027.html"
+  },
+  "event-905d67bd5e04d804": {
+    "official": "https://www.city.kobe.lg.jp/a08868/655417419124.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "メリケンパーク",
+    "status": "scheduled",
+    "venue": "メリケンパーク",
+    "municipality": "神戸市中央区",
+    "lat": 34.682383,
+    "lng": 135.18963,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/28100_2.csv"
+  },
+  "event-b74b45723aa6a8f0": {
+    "official": "https://www.city.kumamoto.jp/kiji00352188/index.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "会場は主催者案内へ",
+    "status": "scheduled",
+    "venue": "白川左岸河川敷（白川橋〜泰平橋）",
+    "municipality": "熊本市中央区",
+    "lat": 32.791475,
+    "lng": 130.694759,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/43100_2.csv"
+  },
+  "event-c072ad07f3947c94": {
+    "official": "https://www.city.mito.lg.jp/site/shobo/88077.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "水戸市緑町 アダストリアみとアリーナ",
+    "status": "scheduled",
+    "venue": "水戸市緑町 アダストリアみとアリーナ",
+    "municipality": "水戸市",
+    "lat": 36.38043,
+    "lng": 140.44877,
+    "positionSource": "https://www.openstreetmap.org/way/1059224467"
+  },
+  "event-d6d3b12d93b32473": {
+    "official": "https://www.city.saitama.lg.jp/004/001/002/005/oomiya/p044464.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "大宮消防署 訓練場",
+    "status": "scheduled",
+    "venue": "大宮消防署 訓練場",
+    "municipality": "さいたま市大宮区",
+    "lat": 35.907172,
+    "lng": 139.647478,
+    "positionSource": "https://www.openstreetmap.org/way/100584427"
+  },
+  "event-dcaa6970505974f7": {
+    "official": "https://www.city.okayama.jp/webkouhoushi/0000087141.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "会場は主催者案内へ",
+    "status": "scheduled",
+    "venue": "岡山城（消防ふれあい広場）・岡山芸術創造劇場ハレノワ（式典）",
+    "municipality": "岡山市北区",
+    "lat": 34.664192,
+    "lng": 133.935867,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%B2%A1%E5%B1%B1%E7%9C%8C%E5%B2%A1%E5%B1%B1%E5%B8%82%E5%8C%97%E5%8C%BA%E4%B8%B8%E3%81%AE%E5%86%852%E4%B8%81%E7%9B%AE3-1"
+  },
+  "pdf-8c1ca091c865486c": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "松前公園多目的広場",
+    "status": "scheduled",
+    "venue": "松前公園多目的広場",
+    "municipality": "松前町",
+    "lat": 33.788325,
+    "lng": 132.713434,
+    "positionSource": "https://www.openstreetmap.org/way/588269185"
+  },
+  "regional-13929e61ef6e9a36": {
+    "official": "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "バルドラール浦安アリーナ",
+    "status": "scheduled",
+    "venue": "バルドラール浦安アリーナ",
+    "municipality": "浦安市",
+    "lat": 35.630779,
+    "lng": 139.891203,
+    "positionSource": "https://www.city.urayasu.lg.jp/shisetsu/sports/taiikukan/1005600.html"
+  },
+  "regional-c18652e77acd3355": {
+    "official": "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "野田ガスホール",
+    "status": "scheduled",
+    "venue": "野田ガスホール",
+    "municipality": "野田市",
+    "lat": 35.95667,
+    "lng": 139.873297,
+    "positionSource": "https://www.city.noda.chiba.jp/shisetsu/bunka/1001049.html"
+  },
+  "regional-d55519911fcb2e47": {
+    "official": "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "大堀川防災レクリエーション公園",
+    "status": "scheduled",
+    "venue": "大堀川防災レクリエーション公園",
+    "municipality": "柏市",
+    "lat": 35.87157,
+    "lng": 139.971738,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/12217_2.csv"
+  },
+  "pdf-57d0b93f23fffeea": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-01-17",
+        "end": "2027-01-17"
+      }
+    ],
+    "sourceVenue": "潮風みどりの広場",
+    "status": "scheduled",
+    "venue": "潮風みどりの広場",
+    "municipality": "伊予市",
+    "lat": 33.683061,
+    "lng": 132.63515,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38210_2.csv"
+  },
+  "pdf-9dd8bd40cc260220": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-01-17",
+        "end": "2027-01-17"
+      }
+    ],
+    "sourceVenue": "愛南町御荘文化センター",
+    "status": "scheduled",
+    "venue": "愛南町御荘文化センター",
+    "municipality": "愛南町",
+    "lat": 32.963863,
+    "lng": 132.569453,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38506_2.csv"
+  },
+  "pdf-1155398a77bb43e9": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-01-24",
+        "end": "2027-01-24"
+      }
+    ],
+    "sourceVenue": "しこちゅ～ホール",
+    "status": "scheduled",
+    "venue": "しこちゅ～ホール",
+    "municipality": "四国中央市",
+    "lat": 33.986864,
+    "lng": 133.575131,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38213_1.csv"
+  },
+  "pdf-63bea31b47c8fdfa": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-01-24",
+        "end": "2027-01-24"
+      }
+    ],
+    "sourceVenue": "松山市民会館・城山公園",
+    "status": "scheduled",
+    "venue": "松山市民会館・城山公園",
+    "municipality": "松山市",
+    "lat": 33.841993,
+    "lng": 132.761854,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38201_2.csv"
+  },
+  "pdf-2f8e46505a75431e": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-01-31",
+        "end": "2027-01-31"
+      }
+    ],
+    "sourceVenue": "鬼北総合公園体育館",
+    "status": "scheduled",
+    "venue": "鬼北総合公園体育館",
+    "municipality": "鬼北町",
+    "lat": 33.246216,
+    "lng": 132.683854,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38488_1.csv"
+  },
+  "pdf-b945c915aacd2c18": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-02-07",
+        "end": "2027-02-07"
+      }
+    ],
+    "sourceVenue": "西予市宇和文化会館",
+    "status": "scheduled",
+    "venue": "西予市宇和文化会館",
+    "municipality": "西予市",
+    "lat": 33.36158,
+    "lng": 132.511751,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38214_1.csv"
+  },
+  "pdf-b8fe11681344b376": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-02-14",
+        "end": "2027-02-14"
+      }
+    ],
+    "sourceVenue": "森の国ドーム（予定）",
+    "status": "scheduled",
+    "venue": "森の国ドーム（予定）",
+    "municipality": "松野町",
+    "lat": 33.226034,
+    "lng": 132.704712,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38484_2.csv"
+  },
+  "event-c61e9b2b288d26c3": {
+    "official": "https://www.city.kawasaki.jp/350/page/0000190845.html",
+    "sessions": [
+      {
+        "start": "2027-02-27",
+        "end": "2027-02-27"
+      }
+    ],
+    "sourceVenue": "エポックなかはら",
+    "status": "scheduled",
+    "venue": "エポックなかはら",
+    "municipality": "川崎市中原区",
+    "lat": 35.581436,
+    "lng": 139.642227,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%A5%9E%E5%A5%88%E5%B7%9D%E7%9C%8C%E5%B7%9D%E5%B4%8E%E5%B8%82%E4%B8%AD%E5%8E%9F%E5%8C%BA%E4%B8%8A%E5%B0%8F%E7%94%B0%E4%B8%AD6%E4%B8%81%E7%9B%AE22-5"
+  },
+  "pdf-3f2ef6c295e824e2": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-02-28",
+        "end": "2027-02-28"
+      }
+    ],
+    "sourceVenue": "山根市民グラウンド",
+    "status": "scheduled",
+    "venue": "山根市民グラウンド",
+    "municipality": "新居浜市",
+    "lat": 33.922222,
+    "lng": 133.309722,
+    "positionSource": "https://www.city.niihama.lg.jp/uploaded/life/75629_301978_misc.pdf"
+  },
+  "pdf-da8e67976f3cba3c": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-02-28",
+        "end": "2027-02-28"
+      }
+    ],
+    "sourceVenue": "コスモスホール三間（予定）",
+    "status": "scheduled",
+    "venue": "コスモスホール三間（予定）",
+    "municipality": "宇和島市",
+    "lat": 33.286493,
+    "lng": 132.60608,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38203_1.csv"
+  },
+  "pdf-b14dc51e126b6cb3": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-03-07",
+        "end": "2027-03-07"
+      }
+    ],
+    "sourceVenue": "東温市総合公園 多目的広場",
+    "status": "scheduled",
+    "venue": "東温市総合公園 多目的広場",
+    "municipality": "東温市",
+    "lat": 33.809654,
+    "lng": 132.868701,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38215_2.csv"
+  },
+  "pdf-95baf514991a47bf": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-03-13",
+        "end": "2027-03-13"
+      }
+    ],
+    "sourceVenue": "五郎大橋上流河川敷グラウンド",
+    "status": "scheduled",
+    "venue": "五郎大橋上流河川敷グラウンド",
+    "municipality": "大洲市",
+    "lat": 33.522749,
+    "lng": 132.546226,
+    "positionSource": "https://www.openstreetmap.org/way/576376595"
+  },
+  "pdf-04bffba1fd671146": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-03-14",
+        "end": "2027-03-14"
+      }
+    ],
+    "sourceVenue": "久万公園グラウンド",
+    "status": "scheduled",
+    "venue": "久万公園グラウンド",
+    "municipality": "久万高原町",
+    "lat": 33.664694,
+    "lng": 132.906852,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38386_2.csv"
+  },
+  "pdf-0d8da985d35430fc": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-03-21",
+        "end": "2027-03-21"
+      }
+    ],
+    "sourceVenue": "八幡浜市文化会館ゆめみかん",
+    "status": "scheduled",
+    "venue": "八幡浜市文化会館ゆめみかん",
+    "municipality": "八幡浜市",
+    "lat": 33.48287,
+    "lng": 132.401154,
+    "positionSource": "https://www.city.yawatahama.ehime.jp/category/bunya/kyoiku/yumemikan/"
+  },
+  "pdf-5bfb86e8dd098f2f": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-03-21",
+        "end": "2027-03-21"
+      }
+    ],
+    "sourceVenue": "西条市総合体育館",
+    "status": "scheduled",
+    "venue": "西条市総合体育館",
+    "municipality": "西条市",
+    "lat": 33.937067,
+    "lng": 133.187134,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38206_1.csv"
+  },
+  "event-69d0ae9b4c255475": {
+    "official": "https://www.city.chita.lg.jp/docs/2026102800018/",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "知多市緑浜町 南5区III工区臨時駐車場",
+    "status": "scheduled",
+    "venue": "知多市緑浜町 南5区III工区臨時駐車場",
+    "municipality": "知多市",
+    "lat": 34.953704,
+    "lng": 136.816177,
+    "positionSource": "https://www.city.chita.lg.jp/docs/2026102800018/file_contents/chizu.pdf"
+  },
+  "pdf-153c73da7504753e": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-02-21",
+        "end": "2027-02-21"
+      }
+    ],
+    "sourceVenue": "内子町共生館",
+    "status": "scheduled",
+    "venue": "内子町共生館",
+    "municipality": "内子町",
+    "lat": 33.531343,
+    "lng": 132.658344,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38422_1.csv"
+  },
+  "pdf-8258d77b0f5b0eb0": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-03-14",
+        "end": "2027-03-14"
+      }
+    ],
+    "sourceVenue": "今治市営補助グラウンド",
+    "status": "scheduled",
+    "venue": "今治市営補助グラウンド",
+    "municipality": "今治市",
+    "lat": 34.077705,
+    "lng": 132.989867,
+    "positionSource": "https://www.city.imabari.ehime.jp/tosisei/keikakuzu/2500/p013.pdf?R6="
+  },
+  "event-e5b7f8be4eb21621": {
+    "official": "https://www.city.okazaki.lg.jp/kanko/event/1009636/1017561.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "会場は主催者案内へ",
+    "status": "scheduled",
+    "venue": "乙川河川緑地（殿橋下流の両岸）",
+    "municipality": "岡崎市",
+    "lat": 34.955577,
+    "lng": 137.162536,
+    "positionSource": "https://www.city.okazaki.lg.jp/kanko/event/1009636/1017561.html"
+  },
+  "pdf-6767ed4a3166b2a9": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-03-21",
+        "end": "2027-03-21"
+      }
+    ],
+    "sourceVenue": "伊方町中央公民館",
+    "status": "scheduled",
+    "venue": "伊方町中央公民館",
+    "municipality": "伊方町",
+    "lat": 33.488299,
+    "lng": 132.354491,
+    "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38442_1.csv"
+  },
+  "pdf-9247abe7d708175a": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-03-13",
+        "end": "2027-03-13"
+      }
+    ],
+    "sourceVenue": "砥部町中央公民館",
+    "status": "scheduled",
+    "venue": "砥部町中央公民館",
+    "municipality": "砥部町",
+    "lat": 33.749997,
+    "lng": 132.791432,
+    "positionSource": "https://www.kaigokensaku.mhlw.go.jp/38/index.php?JigyosyoCd=3873500734-00&ServiceCd=110&action_kouhyou_detail_001_kihon=true"
+  },
+  "pdf-e5182413399bdb1e": {
+    "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
+    "sessions": [
+      {
+        "start": "2027-02-28",
+        "end": "2027-02-28"
+      }
+    ],
+    "sourceVenue": "弓削港 物揚場",
+    "status": "scheduled",
+    "venue": "弓削港 物揚場（ピンは港周辺の目安）",
+    "municipality": "上島町",
+    "lat": 34.259628,
+    "lng": 133.200452,
+    "positionSource": "https://cyberjapandata.gsi.go.jp/xyz/std/17/114032/52244.png"
+  }
+}

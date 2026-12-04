@@ -27,6 +27,7 @@ EXCLUDED = frozenset({
     "scripts/test_event_collection.py",
     "scripts/build_pages_artifact.py",
     "scripts/privacy_gate.py",
+    "scripts/reviewed_event_venues.json",
     "scripts/test_pages_release.py",
     "scripts/test_privacy_gate.py",
     "tests/event-model.test.mjs",
