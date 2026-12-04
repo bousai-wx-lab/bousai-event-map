@@ -58,7 +58,7 @@
       "bytes": 11568,
       "mime_type": "text/html",
       "path": "index.html",
-      "sha256": "3736c6f51321cb5b7d443087aaf11303aecec78b410d331d9c479b51596dda41"
+      "sha256": "8f09ca4036f132b9a3d69eb48250f2e9b3927ce2cfb2fa5a5363a3bea31b8d01"
     },
     {
       "bytes": 4941,
@@ -175,7 +175,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-04T11:30:49+00:00",
+  "generated_at_utc": "2026-12-04T11:32:03+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }
