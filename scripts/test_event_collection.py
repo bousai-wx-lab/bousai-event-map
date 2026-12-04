@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 from collect_events import (
-    active_sessions, activities_for, apply_reviewed_venues, comparable_venue, deduplicate, event_delta, event_status,
+    active_sessions, activities_for, apply_reviewed_changes, apply_reviewed_venues, comparable_venue, deduplicate, event_delta, event_status,
     found_sessions, official_content, venue_from,
 )
 from event_feed import safe_url, validate_feed
@@ -18,6 +18,28 @@ END = date(2027, 4, 3)
 
 
 class EventCollectionTests(unittest.TestCase):
+    def test_reviewed_change_matches_the_occurrence_and_keeps_newer_information(self):
+        official = "https://www.city.fukuoka.lg.jp/example.html"
+        sessions = [{"start": "2026-12-06", "end": "2026-12-06"}]
+        base = {"id": "example", "official": official, "sessions": sessions, "status": "changed",
+                "activities": ["drill"], "verifiedOn": "2026-12-04"}
+        changes = [{"on": "2026-12-04", "dateBasis": "confirmed", "summary": "大雨のため開催中止です。", "source": official}]
+        review = {**base, "previousStatus": "changed", "status": "cancelled", "changes": changes}
+        for event in (
+            {**base, "verifiedOn": "2026-12-05"},
+            {**base, "official": official + "other"},
+            {**base, "status": "postponed"},
+            {**base, "sessions": [{"start": "2026-12-08", "end": "2026-12-08"}]},
+        ):
+            original = event.copy()
+            apply_reviewed_changes({"events": [event], "checkedOn": "2026-12-05"}, {"example": review})
+            self.assertEqual(event, original)
+        feed = {"events": [base], "checkedOn": "2026-12-04"}
+        apply_reviewed_changes(feed, {"example": review})
+        self.assertEqual((base["status"], base["activities"], base["changes"]), ("cancelled", [], changes))
+        apply_reviewed_changes(feed, {"example": review})
+        self.assertEqual(base["changes"], changes)
+
     def test_reviewed_venue_requires_the_same_occurrence_and_preserves_live_coordinates(self):
         event = {"id": "sample", "official": "https://www.city.yokohama.lg.jp/sample.html",
                  "sessions": [{"start": "2026-12-05", "end": "2026-12-05"}], "status": "scheduled",

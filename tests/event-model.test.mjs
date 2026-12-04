@@ -88,3 +88,14 @@ test("invalid links, date windows, coordinates, and duplicate IDs cannot load", 
   }
   assert.throws(() => validateEventData({ ...source, events: [event, event] }));
 });
+
+test("changes are optional, dated, and linked to a safe source", () => {
+  const event = source.events.find(({ status }) => status === "changed");
+  const feed = { ...source, events: [event] };
+  const change = { on: "2026-12-01", dateBasis: "updated", summary: "応急給水体験を展示に変更。", source: event.official };
+  assert.deepEqual(validateEventData(feed), [event]);
+  assert.deepEqual(validateEventData({ ...feed, events: [{ ...event, changes: [change] }] })[0].changes, [change]);
+  for (const bad of [{ ...change, on: "2026-12-05" }, { ...change, source: "javascript:void(0)" }]) {
+    assert.throws(() => validateEventData({ ...feed, events: [{ ...event, changes: [bad] }] }));
+  }
+});

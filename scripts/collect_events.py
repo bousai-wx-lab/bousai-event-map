@@ -45,6 +45,7 @@ WINDOW = 400
 MAX_OFFICIAL = 1400
 LOCATION_UNKNOWN = "会場は主催者案内へ"
 REVIEWED_VENUES = Path(__file__).with_name("reviewed_event_venues.json")
+REVIEWED_CHANGES = Path(__file__).with_name("reviewed_event_changes.json")
 VENUE_POSITION_HOSTS = {"www.city.imabari.ehime.jp", "www.city.noda.chiba.jp", "www.city.yawatahama.ehime.jp", "www.openstreetmap.org"}
 
 
@@ -466,13 +467,16 @@ def confirm(lead, prior, today, end, since=None):
     details = prior["details"] if prior and status == prior["status"] == "scheduled" and prior["details"] != STALE_NOTE else NOTE
     if lat is not None and lead.attribution and coordinates(lead.lat, lead.lng):
         details = NOTE + " 座標出典 " + lead.attribution
-    return {
+    event = {
         "id": prior["id"] if prior else "event-" + hashlib.sha256(final.encode()).hexdigest()[:16],
         "title": display_title, "prefecture": pref, "municipality": town, "venue": venue, "lat": lat, "lng": lng,
         "sessions": [{"start": a.isoformat(), "end": b.isoformat()} for a, b in sessions],
         "time": time, "activities": tags, "details": details, "status": status, "official": final,
         "verifiedOn": today.isoformat(),
     }
+    if prior and "changes" in prior and status == prior["status"] and final == prior["official"]:
+        event["changes"] = prior["changes"]
+    return event
 
 
 def organizer_lead(event):
@@ -639,6 +643,20 @@ def apply_reviewed_venues(data, reviews):
         event.update(location)
 
 
+def apply_reviewed_changes(data, reviews):
+    for event in data["events"]:
+        review = reviews.get(event["id"])
+        if (not review or event["official"] != review["official"] or event["sessions"] != review["sessions"]
+                or event["verifiedOn"] > review["verifiedOn"] or data["checkedOn"] < review["verifiedOn"]):
+            continue
+        if event["status"] not in {review["previousStatus"], review["status"]}:
+            continue
+        event.update((field, review[field]) for field in ("status", "verifiedOn", "changes"))
+        if event["status"] in {"cancelled", "postponed"}:
+            event["activities"] = []
+            event["details"] = NOTE
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--previous-file", type=Path)
@@ -662,6 +680,7 @@ def main():
         previous = validate_feed(old, initial=True)
         if args.keep_current_feed:
             data = validate_feed(old)
+            apply_reviewed_changes(data, json.loads(REVIEWED_CHANGES.read_bytes()))
         else:
             data = collect(previous, datetime.now(JAPAN), full=args.full)
         reviews = json.loads(REVIEWED_VENUES.read_bytes())

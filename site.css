@@ -72,7 +72,7 @@ main { padding-block: 16px 24px; }
 .events { list-style: none; margin: 0; padding: 0; }
 .event { padding: 13px 15px 14px; border-top: 1px solid var(--border); }
 .event.selected { background: #edf7f3; box-shadow: inset 3px 0 var(--accent); }
-.event-date { font-weight: 700; color: var(--accent); font-size: .82rem; }
+.event-date { display: flex; align-items: center; flex-wrap: wrap; gap: 0 9px; font-weight: 700; color: var(--accent); font-size: .82rem; }
 .event h3 { margin: 5px 0 3px; font-size: 1.02rem; line-height: 1.45; }
 .event-place, .event-time, .event-note { font-size: .83rem; color: var(--sub); line-height: 1.6; }
 .event-note { margin-top: 5px; }
@@ -85,6 +85,30 @@ main { padding-block: 16px 24px; }
 .event-links button { color: var(--accent); padding: 0 9px; }
 .venue-unlocated { align-self: center; color: var(--sub); font-size: .8rem; }
 .event-cancelled { color: #8d281f; font-weight: 700; }
+.event-change-trigger {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 7px;
+  border-color: #ead5d0; color: #8d281f; background: #fff8f5;
+}
+.event-change-trigger:hover, .event-change-trigger[aria-expanded="true"] { background: #f6e8e3; }
+.event-change-icon {
+  display: grid; place-items: center; width: 15px; height: 15px; border: 1px solid currentColor;
+  border-radius: 50%; font-size: .68rem; line-height: 1;
+}
+.event-change-popover {
+  position: fixed; inset: auto; margin: 0; width: min(340px, calc(100% - 16px));
+  max-height: min(400px, calc(100dvh - 16px)); overflow: auto; overscroll-behavior: contain;
+  border: 1px solid #dabcb4; border-radius: 8px; padding: 12px 14px;
+  background: var(--paper); color: var(--text); font-size: .86rem; font-weight: 400; line-height: 1.6;
+  box-shadow: 0 5px 20px #182b2a24;
+}
+.event-change-popover > strong { display: block; color: #8d281f; margin-bottom: 6px; }
+.event-change-list { list-style: none; margin: 0; padding: 0; }
+.event-change-list li + li { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
+.event-change-date { font-weight: 700; }
+.event-change-popover a { display: inline-flex; align-items: center; min-height: 32px; }
+@media (pointer: coarse) {
+  .event-change-trigger, .event-change-popover a { min-height: 44px; }
+}
 .calendar-head { display: flex; align-items: center; justify-content: space-between; padding: 12px; gap: 10px; }
 .calendar-head h2 { font-size: 1.15rem; }
 .calendar-head button { min-width: 43px; font-size: 1.35rem; }

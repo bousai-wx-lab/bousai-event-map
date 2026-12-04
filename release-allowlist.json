@@ -18,6 +18,7 @@
     "scripts/event_feed.py",
     "scripts/event_sources.py",
     "scripts/privacy_gate.py",
+    "scripts/reviewed_event_changes.json",
     "scripts/reviewed_event_venues.json",
     "scripts/test_event_collection.py",
     "scripts/test_pages_release.py",

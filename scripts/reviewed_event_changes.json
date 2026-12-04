@@ -1,0 +1,23 @@
+{
+  "hakata-festa-20261206": {
+    "official": "https://www.city.fukuoka.lg.jp/hakataku/kikaku/hakataku_bousaifesta.html",
+    "sessions": [{ "start": "2026-12-06", "end": "2026-12-06" }],
+    "previousStatus": "changed",
+    "status": "cancelled",
+    "verifiedOn": "2026-12-04",
+    "changes": [
+      {
+        "on": "2026-12-04",
+        "dateBasis": "confirmed",
+        "summary": "大雨が見込まれるため、12月6日のフェスタは開催中止になりました。",
+        "source": "https://www.city.fukuoka.lg.jp/hakataku/kikaku/hakataku_bousaifesta.html"
+      },
+      {
+        "on": "2026-12-01",
+        "dateBasis": "updated",
+        "summary": "渇水のため、応急給水体験は給水車・パネルの展示に、足湯体験は野外入浴セットの展示のみに変わりました。",
+        "source": "https://www.city.fukuoka.lg.jp/hakataku/kikaku/documents/R08nd_hakatakubousaifesta_syousai.pdf"
+      }
+    ]
+  }
+}

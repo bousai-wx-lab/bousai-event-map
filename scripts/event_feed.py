@@ -166,9 +166,10 @@ def validate_feed(payload: bytes, *, initial: bool = False) -> dict:
         raise ValueError("invalid event count")
     ids = set()
     sanitized = []
+    official_urls = set()
     for event in data["events"]:
         expected = EVENT_FIELDS | ({"verifiedOn"} if version == 2 else set())
-        if not isinstance(event, dict) or set(event) != expected:
+        if not isinstance(event, dict) or set(event) - {"changes"} != expected:
             raise ValueError("invalid event fields")
         event_id = event["id"]
         if not isinstance(event_id, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", event_id) or len(event_id) > 90 or event_id in ids:
@@ -184,6 +185,7 @@ def validate_feed(payload: bytes, *, initial: bool = False) -> dict:
         url = event["official"]
         if not isinstance(url, str) or not url or safe_url(url, official_host) != url:
             raise ValueError("invalid organizer URL")
+        official_urls.add(url)
         # Inspect decoded paths independently of the permitted host.
         sanitized.append(unquote(urlsplit(url).path))
         if not coordinates(event["lat"], event["lng"]) and (event["lat"], event["lng"]) != (None, None):
@@ -205,11 +207,29 @@ def validate_feed(payload: bytes, *, initial: bool = False) -> dict:
             raise ValueError("invalid activity list")
         if version == 2 and iso_day(event["verifiedOn"]) > checked:
             raise ValueError("invalid official verification date")
+        if "changes" in event:
+            changes = event["changes"]
+            if event["status"] == "scheduled" or not isinstance(changes, list) or not 1 <= len(changes) <= 5:
+                raise ValueError("invalid event changes")
+            last = checked
+            for change in changes:
+                if not isinstance(change, dict) or set(change) != {"on", "dateBasis", "summary", "source"}:
+                    raise ValueError("invalid event change fields")
+                on = iso_day(change["on"])
+                summary = change["summary"]
+                source = change["source"]
+                if (on > last or change["dateBasis"] not in {"confirmed", "updated"}
+                        or not isinstance(summary, str) or not clean_text(summary, 240)
+                        or not source or safe_url(source, official_host) != source):
+                    raise ValueError("invalid event change")
+                last = on
+                official_urls.add(source)
+                sanitized.extend((unicodedata.normalize("NFKC", summary), unquote(urlsplit(source).path)))
     # Keep text scanning strict. The only network URLs are structured organizer
     # fields, checked above against organizer hosts and decoded paths.
     safe_bytes = payload.decode()
-    for event in data["events"]:
-        safe_bytes = safe_bytes.replace(json.dumps(event["official"]), '"[verified official URL]"')
+    for url in official_urls:
+        safe_bytes = safe_bytes.replace(json.dumps(url), '"[verified official URL]"')
     if privacy_gate.scan_text("event feed", safe_bytes + "\n" + "\n".join(sanitized), set(), set(), scan_browser_apis=False):
         raise ValueError("event feed privacy check failed")
     return data

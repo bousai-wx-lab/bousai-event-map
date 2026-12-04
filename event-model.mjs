@@ -129,6 +129,15 @@ function validSession(session) {
   return session && validDay(session.start) && validDay(session.end) && session.start <= session.end;
 }
 
+function validChanges(changes, checkedOn) {
+  return Array.isArray(changes) && changes.length >= 1 && changes.length <= 5 &&
+    changes.every((change, index) => change && validDay(change.on) && change.on <= checkedOn &&
+      (index === 0 || change.on <= changes[index - 1].on) &&
+      ["confirmed", "updated"].includes(change.dateBasis) &&
+      typeof change.summary === "string" && change.summary.trim() && change.summary.length <= 240 &&
+      typeof change.source === "string" && validOfficialUrl(change.source));
+}
+
 export function hasMapPosition(event) {
   return Number.isFinite(event.lat) && Number.isFinite(event.lng) &&
     event.lat >= 20 && event.lat <= 46 && event.lng >= 122 && event.lng <= 154;
@@ -151,6 +160,7 @@ export function validateEventData(data) {
         !Array.isArray(event.activities) ||
         !event.activities.every((key) => Object.hasOwn(activities, key)) ||
         !validOfficialUrl(event.official) || !["scheduled", "changed", "cancelled", "postponed"].includes(event.status) ||
+        (event.changes !== undefined && (event.status === "scheduled" || !validChanges(event.changes, data.checkedOn))) ||
         (!hasMapPosition(event) && (event.lat !== null || event.lng !== null)) ||
         (data.version === 2 && (!validDay(event.verifiedOn) || event.verifiedOn > data.checkedOn))) {
       throw new Error("Invalid event record");

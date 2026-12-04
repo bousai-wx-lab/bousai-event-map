@@ -9,6 +9,7 @@ const initialMonth = today.slice(0, 7);
 const mobile = window.matchMedia("(max-width: 780px)");
 const state = { calendarMonth: initialMonth, dateMode: "upcoming", selectedId: "" };
 const statusLabels = { changed: "変更あり", cancelled: "中止", postponed: "延期" };
+let openChangeDetails;
 const checkOfficialNote = "参加条件や開催直前の変更は、主催者の案内をご確認ください。";
 const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
 const japanBounds = [[24.01, 122.94], [45.55, 145.88]];
@@ -43,6 +44,105 @@ function officialLink(event) {
   link.rel = "noopener noreferrer";
   link.setAttribute("aria-label", event.title + "の公式案内（新しいタブ）");
   return link;
+}
+
+function eventStatus(event) {
+  const label = statusLabels[event.status];
+  if (event.status !== "changed" && !event.changes) {
+    return node("span", "event-cancelled", label);
+  }
+
+  const wrap = node("div", "event-status");
+  const trigger = button(label, "event-cancelled event-change-trigger");
+  const info = node("span", "event-change-icon", "i");
+  info.setAttribute("aria-hidden", "true");
+  trigger.append(info);
+  const popup = node("div", "event-change-popover");
+  popup.id = "event-changes-" + event.id;
+  popup.setAttribute("popover", "auto");
+  trigger.setAttribute("popovertarget", popup.id);
+  trigger.setAttribute("aria-controls", popup.id);
+  trigger.setAttribute("aria-expanded", "false");
+  popup.append(node("strong", "", "変更のお知らせ"));
+  if (event.changes) {
+    const list = node("ul", "event-change-list");
+    for (const change of event.changes) {
+      const item = node("li");
+      const when = node("time", "", change.on.slice(0, 4) + "年" + Number(change.on.slice(5, 7)) + "月" + Number(change.on.slice(8)) + "日");
+      when.dateTime = change.on;
+      const heading = node("p", "event-change-date");
+      heading.append(when, change.dateBasis === "updated" ? " 資料更新" : " 確認");
+      const source = officialLink({ ...event, official: change.source });
+      source.textContent = "出典を見る ↗";
+      source.setAttribute("aria-label", when.textContent + "の変更の出典（新しいタブ）");
+      item.append(heading, node("p", "", change.summary), source);
+      list.append(item);
+    }
+    popup.append(list);
+  } else {
+    popup.append(node("p", "", "変更日と詳しい内容は公式案内をご確認ください。"), officialLink(event));
+  }
+
+  let pinned = false;
+  let leaveTimer;
+  let positioning;
+  const position = () => {
+    const anchor = trigger.getBoundingClientRect();
+    const viewport = document.documentElement;
+    const maxLeft = viewport.clientWidth - popup.offsetWidth - 8;
+    const bottom = viewport.clientHeight - 8;
+    const below = anchor.bottom + 3;
+    const above = anchor.top - popup.offsetHeight - 3;
+    popup.style.left = Math.max(8, Math.min(anchor.left, maxLeft)) + "px";
+    popup.style.top = Math.max(8, Math.min(below + popup.offsetHeight > bottom && above >= 8
+      ? above : below, bottom - popup.offsetHeight)) + "px";
+  };
+  const close = () => {
+    if (popup.matches(":popover-open")) popup.hidePopover();
+  };
+  const open = () => {
+    clearTimeout(leaveTimer);
+    if (popup.matches(":popover-open")) return;
+    openChangeDetails?.();
+    popup.showPopover();
+    trigger.setAttribute("aria-expanded", "true");
+    openChangeDetails = close;
+    position();
+    positioning = new AbortController();
+    window.addEventListener("resize", position, { signal: positioning.signal });
+    window.addEventListener("scroll", position, { capture: true, signal: positioning.signal });
+  };
+  const leave = (event) => {
+    if (event.pointerType !== "mouse") return;
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(() => {
+      if (!pinned && !popup.contains(document.activeElement)) close();
+    }, 180);
+  };
+  popup.addEventListener("beforetoggle", (event) => {
+    if (event.newState !== "closed") return;
+    clearTimeout(leaveTimer);
+    positioning?.abort();
+    pinned = false;
+    trigger.setAttribute("aria-expanded", "false");
+    if (openChangeDetails === close) openChangeDetails = undefined;
+  });
+  trigger.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") open();
+  });
+  trigger.addEventListener("pointerleave", leave);
+  popup.addEventListener("pointerenter", () => clearTimeout(leaveTimer));
+  popup.addEventListener("pointerleave", leave);
+  trigger.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (pinned) close();
+    else {
+      open();
+      pinned = true;
+    }
+  });
+  wrap.append(trigger, popup);
+  return wrap;
 }
 
 function checkOption(name, value, title) {
@@ -227,9 +327,10 @@ function renderList(results) {
     const item = node("li", "event");
     item.dataset.id = event.id;
     item.classList.toggle("selected", state.selectedId === event.id);
-    const date = node("p", "event-date", sessionDates(event));
+    const date = node("div", "event-date");
+    date.append(node("span", "", sessionDates(event)));
     if (statusLabels[event.status]) {
-      date.append(node("span", "event-cancelled", "　" + statusLabels[event.status]));
+      date.append(eventStatus(event));
     }
     const tags = node("ul", "tags");
     event.activities.forEach((kind) => tags.append(node("li", "", activities[kind])));
@@ -257,6 +358,7 @@ function renderList(results) {
     item.append(links);
     fragment.append(item);
   }
+  openChangeDetails?.();
   get("results").replaceChildren(fragment);
   get("empty").hidden = results.length > 0;
 }
@@ -298,7 +400,9 @@ function drawMarkers() {
     });
     const marker = window.L.marker([event.lat, event.lng], { icon, title: event.title, keyboard: true });
     const popup = node("div");
-    popup.append(node("strong", "", event.title), node("p", "", sessionDates(event) + " " + event.venue), officialLink(event));
+    popup.append(node("strong", "", event.title));
+    if (statusLabels[event.status]) popup.append(node("p", "event-cancelled", statusLabels[event.status]));
+    popup.append(node("p", "", sessionDates(event) + " " + event.venue), officialLink(event));
     marker.bindPopup(popup, { maxWidth: 250 });
     marker.on("popupopen", () => selectEvent(event.id));
     markers.addLayer(marker);
