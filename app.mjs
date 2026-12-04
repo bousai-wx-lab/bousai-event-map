@@ -5,7 +5,9 @@ import {
 import { calendarNotes, holidayCoverage, holidaySource, observances } from "./calendar-notes.mjs";
 
 const get = (id) => document.getElementById(id);
-const today = japanToday();
+const now = new Date();
+const today = japanToday(now);
+const tomorrow = japanToday(new Date(now.getTime() + 86_400_000));
 const initialMonth = today.slice(0, 7);
 let lastCalendarMonth = initialMonth;
 const mobile = window.matchMedia("(max-width: 780px)");
@@ -28,7 +30,7 @@ const japanBounds = [[24.01, 122.94], [45.55, 145.88]];
 const openingMap = { center: [38.455, 136.642], zoom: 6, width: 1078, height: 775 };
 let events = [];
 let currentResults = [];
-let calendarRenderData = { results: [] };
+let calendarScrolledAt = -Infinity;
 let markers;
 let map;
 let mapError = false;
@@ -300,7 +302,7 @@ function showFilters(filters) {
   ];
   if (state.dateMode !== "upcoming") conditions.push([date, () => {
     setDates();
-    state.calendarMonth = initialMonth;
+    selectCalendarMonth(initialMonth);
   }]);
   if (query) conditions.unshift([query, () => { get("event-query").value = ""; }]);
   const chips = get("filter-chips");
@@ -602,11 +604,13 @@ function closeCalendarPreview() {
 function moveCalendarPreview() {
   if (!calendarPreviewAnchor) return;
   const { top, bottom } = calendarPreviewAnchor.getBoundingClientRect();
-  if (bottom <= 0 || top >= window.innerHeight) closeCalendarPreview();
+  const viewport = get("calendar-scroll").getBoundingClientRect();
+  if (bottom <= Math.max(0, viewport.top) || top >= Math.min(window.innerHeight, viewport.bottom)) closeCalendarPreview();
   else positionPopover(calendarPreviewAnchor, get("calendar-preview"));
 }
 
 function openCalendarPreview(anchor, date, entries, notes, pin = false) {
+  if (!pin && performance.now() - calendarScrolledAt < 160) return;
   clearTimeout(calendarPreviewTimer);
   if (calendarPreviewAnchor === anchor) {
     calendarPreviewPinned ||= pin;
@@ -646,69 +650,97 @@ function scheduleCalendarPreviewClose(event) {
   }, 180);
 }
 
-function renderCalendar() {
-  const { results, bounds, selectedDay } = calendarRenderData;
-  closeCalendarPreview();
-  const month = state.calendarMonth;
+function renderCalendarMonth(month, results, bounds, selectedDay) {
   const [year, number] = month.split("-");
-  get("calendar-title-year").textContent = year + "年";
-  get("calendar-title-month").textContent = Number(number) + "月";
-  syncCalendarMonthSelect(month);
-  get("prev-month").disabled = month <= initialMonth;
-  get("next-month").disabled = month >= lastCalendarMonth;
-  const holidayAvailability = get("calendar-holiday-availability");
-  holidayAvailability.hidden = month >= holidayCoverage.first && month <= holidayCoverage.last;
-  holidayAvailability.textContent = year + "年の祝日・休日は未収録です。";
+  const section = node("section", "calendar-month");
+  section.dataset.month = month;
+  const panel = node("div", "calendar-month-body");
+  const heading = node("h2", "calendar-month-title", Number(number) + "月");
+  heading.prepend(node("span", "calendar-month-year", year + "年"));
+  heading.id = "calendar-month-" + month;
+  section.setAttribute("aria-labelledby", heading.id);
   const grid = node("div", "calendar-grid");
-  const weekend = index => index % 7 === 5 ? " saturday" : index % 7 === 6 ? " sunday" : "";
-  weekdays.forEach((label, index) => grid.append(node("span", "weekday" + weekend(index), label)));
-  for (const [index, { date, inMonth, count, events: entries }] of calendarDays(month, results, bounds).entries()) {
-    const { holiday, observance } = inMonth ? calendarNotes(date) : {};
-    const day = button("", "day" + weekend(index));
-    day.disabled = !inMonth || date < today || (date !== today && !count && !holiday && !observance);
-    day.classList.toggle("outside", !inMonth);
-    day.classList.toggle("day-has-events", count > 0);
+  const weekendClass = index => index % 7 === 5 ? " saturday" : index % 7 === 6 ? " sunday" : "";
+  weekdays.forEach((label, index) => grid.append(node("span", "weekday" + weekendClass(index), label)));
+
+  for (const [index, { date, inMonth, events: entries }] of calendarDays(month, results, bounds).entries()) {
+    if (!inMonth) {
+      const outside = node("span", "day day-outside");
+      outside.setAttribute("aria-hidden", "true");
+      grid.append(outside);
+      continue;
+    }
+    const { holiday, observance } = calendarNotes(date);
+    const day = button("", "day" + weekendClass(index));
+    const isToday = date === today;
+    const count = entries.length;
+    day.disabled = date < today || (!isToday && !count && !holiday && !observance);
+    day.dataset.date = date;
+    day.setAttribute("aria-label", [shortDay(date), isToday ? "今日" : "", count + "件", holiday, observance].filter(Boolean).join("、"));
+    day.classList.toggle("day-tomorrow", date === tomorrow);
     day.classList.toggle("day-holiday", Boolean(holiday));
+    day.classList.toggle("day-selected", date === selectedDay);
+
     const top = node("span", "day-top");
     top.append(node("span", "day-number", String(Number(date.slice(8)))));
-    if (count > 0) {
-      const badge = node("span", "day-count", String(count));
-      badge.append(node("span", "day-count-unit", "件"));
-      top.append(badge);
+    if (isToday) {
+      day.setAttribute("aria-current", "date");
+      top.append(node("span", "day-today-label", "今日"));
+    }
+    if (holiday || observance) {
+      const notes = node("span", "day-notes");
+      if (holiday) notes.append(node("span", "calendar-note calendar-note-holiday", holiday));
+      if (observance) notes.append(node("span", "calendar-note", observance));
+      top.append(notes);
     }
     day.append(top);
-    if (inMonth) {
-      day.dataset.date = date;
-      day.setAttribute("aria-label", [shortDay(date), date === today ? "今日" : "", count + "件", holiday, observance].filter(Boolean).join("、"));
-      if (date === selectedDay) day.classList.add("day-selected");
-      if (date === today) {
-        day.setAttribute("aria-current", "date");
-        day.append(node("span", "day-today-label", "今日"));
-      }
-      if (holiday) day.append(node("span", "calendar-note calendar-note-holiday", holiday));
-      if (observance) day.append(node("span", "calendar-note calendar-note-observance", observance));
-      if (!day.disabled) {
-        day.setAttribute("popovertarget", "calendar-preview");
-        day.setAttribute("aria-controls", "calendar-preview");
-        day.setAttribute("aria-expanded", "false");
-        day.setAttribute("aria-haspopup", "dialog");
-        day.addEventListener("pointerenter", event => {
-          if (event.pointerType === "mouse") openCalendarPreview(day, date, entries, [holiday, observance]);
-        });
-        day.addEventListener("pointerleave", scheduleCalendarPreviewClose);
-        day.addEventListener("click", event => {
-          event.preventDefault();
-          if (calendarPreviewAnchor === day && calendarPreviewPinned) closeCalendarPreview();
-          else {
-            openCalendarPreview(day, date, entries, [holiday, observance], true);
-            if (event.detail === 0 && entries.length) get("calendar-preview-filter").focus();
-          }
-        });
-      }
+    if (count > 0) {
+      const label = node("span", "day-count", String(count));
+      label.append(node("span", "day-count-unit", "件"));
+      day.append(label);
+    }
+    if (!day.disabled) {
+      day.setAttribute("popovertarget", "calendar-preview");
+      day.setAttribute("aria-controls", "calendar-preview");
+      day.setAttribute("aria-expanded", "false");
+      day.setAttribute("aria-haspopup", "dialog");
+      day.addEventListener("pointerenter", event => {
+        if (event.pointerType === "mouse" && !calendarPreviewPinned) {
+          openCalendarPreview(day, date, entries, [holiday, observance]);
+        }
+      });
+      day.addEventListener("pointerleave", scheduleCalendarPreviewClose);
+      day.addEventListener("click", event => {
+        event.preventDefault();
+        if (calendarPreviewAnchor === day && calendarPreviewPinned) closeCalendarPreview();
+        else {
+          openCalendarPreview(day, date, entries, [holiday, observance], true);
+          if (event.detail === 0 && entries.length) get("calendar-preview-filter").focus();
+        }
+      });
     }
     grid.append(day);
   }
-  get("calendar").replaceChildren(grid);
+
+  panel.append(heading, grid);
+  if (month < holidayCoverage.first || month > holidayCoverage.last) {
+    panel.append(node("p", "calendar-holiday-availability", year + "年の祝日・休日は未収録です。"));
+  }
+  section.append(panel);
+  return section;
+}
+
+function renderCalendar(results, bounds, selectedDay) {
+  closeCalendarPreview();
+  const scroll = get("calendar-scroll");
+  const previousTop = scroll.scrollTop;
+  const months = document.createDocumentFragment();
+  for (let month = initialMonth; month <= lastCalendarMonth; month = shiftMonth(month, 1)) {
+    months.append(renderCalendarMonth(month, results, bounds, selectedDay));
+  }
+  get("calendar").replaceChildren(months);
+  scroll.scrollTop = previousTop;
+  syncCalendarMonthSelect();
 }
 
 function update({ fit = true } = {}) {
@@ -744,18 +776,19 @@ function update({ fit = true } = {}) {
   const selectedDay = bounds && bounds.start === bounds.end ? bounds.start : "";
   const calendarBounds = state.dateMode === "day" ? dateBounds("upcoming", {}, today) : bounds;
   const calendarResults = state.dateMode === "day" ? filterEvents(searchable, calendarBounds, areas, tags) : results;
-  calendarRenderData = { results: calendarResults, bounds: calendarBounds, selectedDay };
-  renderCalendar();
+  renderCalendar(calendarResults, calendarBounds, selectedDay);
 }
 
 function setView(view) {
   closeCalendarPreview();
   setResultTable(false, false);
   const mapWasHidden = get("map-panel").hidden;
+  const calendarWasHidden = get("calendar-panel").hidden;
   get("map-panel").hidden = view !== "map";
   get("calendar-panel").hidden = view !== "calendar";
   get("mode-map").setAttribute("aria-pressed", String(view === "map"));
   get("mode-calendar").setAttribute("aria-pressed", String(view === "calendar"));
+  if (view === "calendar" && calendarWasHidden) scrollToCalendarMonth(state.calendarMonth);
   if (view === "map" && map) {
     map.invalidateSize({ pan: false });
     if (mapWasHidden) {
@@ -775,12 +808,25 @@ function clampCalendarMonth(month) {
   return month > lastCalendarMonth ? lastCalendarMonth : month;
 }
 
-function selectCalendarMonth(month) {
-  state.calendarMonth = clampCalendarMonth(month);
-  renderCalendar();
+function calendarSectionOffset(section) {
+  return section.offsetTop - get("calendar").firstElementChild.offsetTop;
 }
 
-function syncCalendarMonthSelect(month) {
+function scrollToCalendarMonth(month) {
+  if (get("calendar-panel").hidden) return;
+  const section = get("calendar-month-" + month)?.closest("[data-month]");
+  if (section) get("calendar-scroll").scrollTop = calendarSectionOffset(section);
+}
+
+function selectCalendarMonth(month) {
+  closeCalendarPreview();
+  state.calendarMonth = clampCalendarMonth(month);
+  syncCalendarMonthSelect();
+  scrollToCalendarMonth(state.calendarMonth);
+}
+
+function syncCalendarMonthSelect() {
+  const month = state.calendarMonth;
   const [year, number] = month.split("-");
   get("calendar-year-select").value = year;
   const picker = get("calendar-month-select");
@@ -790,40 +836,28 @@ function syncCalendarMonthSelect(month) {
   }
   picker.value = number;
   picker.disabled = [...picker.options].every(item => item.disabled || item.selected);
+  get("prev-month").disabled = month === initialMonth;
+  get("next-month").disabled = month === lastCalendarMonth;
 }
 
-function installCalendarWheel() {
-  let lastTime = -Infinity;
-  let direction = 0;
-  let distance = 0;
-  let advanced = false;
-
-  get("calendar").addEventListener("wheel", event => {
-    if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-    const step = Math.sign(event.deltaY);
-    if (step !== direction || event.timeStamp - lastTime > 180) {
-      distance = 0;
-      advanced = false;
-    }
-    direction = step;
-    lastTime = event.timeStamp;
-
-    const next = shiftMonth(state.calendarMonth, step);
-    if (!advanced && (next < initialMonth || next > lastCalendarMonth)) return;
-    event.preventDefault();
-    if (advanced) return;
-
-    const pixelsPerUnit = [1, 16, 160][event.deltaMode] || 1;
-    distance += Math.abs(event.deltaY) * pixelsPerUnit;
-    if (distance >= 32) {
-      advanced = true;
-      moveMonth(step);
-    }
-  }, { passive: false });
+function trackCalendarScroll() {
+  calendarScrolledAt = performance.now();
+  if (calendarPreviewPinned) moveCalendarPreview();
+  else closeCalendarPreview();
+  const top = get("calendar-scroll").scrollTop;
+  let current = initialMonth;
+  for (const section of get("calendar").children) {
+    if (calendarSectionOffset(section) > top + 1) break;
+    current = section.dataset.month;
+  }
+  if (current !== state.calendarMonth) {
+    state.calendarMonth = current;
+    syncCalendarMonthSelect();
+  }
 }
 
 function installCalendarControls() {
-  installCalendarWheel();
+  get("calendar-scroll").addEventListener("scroll", trackCalendarScroll, { passive: true });
   lastCalendarMonth = holidayCoverage.last > initialMonth ? holidayCoverage.last : initialMonth;
   for (const event of events) {
     const last = event.sessions.at(-1).end.slice(0, 7);
@@ -842,11 +876,16 @@ function installCalendarControls() {
   yearPicker.addEventListener("change", jump);
   monthPicker.addEventListener("change", jump);
 
-  const now = new Date(today + "T12:00:00+09:00");
-  get("calendar-today").textContent = "今日 " + new Intl.DateTimeFormat("ja-JP", {
-    timeZone: "Asia/Tokyo", month: "long", day: "numeric", weekday: "short",
-  }).format(now);
-  const focusDay = date => get("calendar").querySelector('[data-date="' + date + '"]')?.focus();
+  const focusDay = date => {
+    const day = get("calendar").querySelector('[data-date="' + date + '"]');
+    if (!day) return;
+    day.focus({ preventScroll: true });
+    const scroll = get("calendar-scroll");
+    const view = scroll.getBoundingClientRect();
+    const cell = day.getBoundingClientRect();
+    if (cell.bottom > view.bottom) scroll.scrollTop += cell.bottom - view.bottom;
+    else if (cell.top < view.top) scroll.scrollTop -= view.top - cell.top;
+  };
   get("calendar-today").addEventListener("click", () => {
     selectCalendarMonth(initialMonth);
     focusDay(today);
@@ -892,7 +931,7 @@ function showFilterSection(id) {
 function changeDate({ start, end, bounds } = readDates()) {
   if (bounds) {
     const month = (start || end || today).slice(0, 7);
-    state.calendarMonth = clampCalendarMonth(month);
+    selectCalendarMonth(month);
   }
   update();
 }
@@ -904,7 +943,7 @@ function resetFilters() {
   setDates();
   get("event-query").value = "";
   get("area-query").value = "";
-  state.calendarMonth = initialMonth;
+  selectCalendarMonth(initialMonth);
   state.selectedId = "";
   findArea();
   update();
