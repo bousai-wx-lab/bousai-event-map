@@ -6,12 +6,17 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    # 08:27 Japan time, once daily.
-    - cron: '27 23 * * *'
+    # 09:53 Japan time, once daily.
+    - cron: '53 0 * * *'
   workflow_dispatch:
     inputs:
       safety_failure_test:
         description: 'Test only: make the privacy gate reject a harmless unlisted file'
+        type: boolean
+        required: false
+        default: false
+      full_refresh:
+        description: 'Read the complete configured inventory and publish this release'
         type: boolean
         required: false
         default: false
@@ -52,9 +57,11 @@ jobs:
         run: node --test tests/event-model.test.mjs
 
   build-pages-artifact:
+    outputs:
+      publish: ${{ steps.collect.outputs.publish }}
     needs: verify-public-surface
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
@@ -67,9 +74,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Collect current events and verify the organizer data
+        id: collect
         if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.safety_failure_test)) }}
-        run: python3 scripts/collect_events.py --output "$RUNNER_TEMP/published-events.json"
+        env:
+          FULL_REFRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.full_refresh }}
+        run: |
+          args=(--output "$RUNNER_TEMP/published-events.json" --changes-output "$GITHUB_OUTPUT")
+          if [ "$FULL_REFRESH" = "true" ]; then args+=(--full); fi
+          python3 scripts/collect_events.py "${args[@]}"
       - name: Package only allowlisted bytes and independently verify the archive
+        if: ${{ steps.collect.outcome == 'skipped' || steps.collect.outputs.publish == 'true' }}
         env:
           PRODUCTION_BUILD: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.safety_failure_test)) }}
         run: |
@@ -79,7 +93,7 @@ jobs:
             python3 scripts/build_pages_artifact.py --output-dir "$RUNNER_TEMP/verified-pages"
           fi
       - name: Upload the verified Pages archive only from main
-        if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.safety_failure_test)) }}
+        if: ${{ steps.collect.outputs.publish == 'true' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
@@ -90,7 +104,7 @@ jobs:
 
   deploy-pages:
     needs: [verify-public-surface, build-pages-artifact]
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.safety_failure_test)) && needs.verify-public-surface.result == 'success' && needs.build-pages-artifact.result == 'success' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.safety_failure_test)) && needs.verify-public-surface.result == 'success' && needs.build-pages-artifact.result == 'success' && needs.build-pages-artifact.outputs.publish == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

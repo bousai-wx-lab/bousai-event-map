@@ -21,19 +21,38 @@
 <body>
   <a class="skip" href="#results-title">開催予定へ</a>
   <header class="masthead">
-    <div class="wrap brand-line">
-      <img class="brand-icon" src="./icon.svg" width="42" height="42" alt="">
-      <div class="brand-copy">
-        <h1>ぼうさいみっけ</h1>
-        <p>地図とカレンダーで、近くの防災イベントを探そう</p>
-      </div>
+    <img class="brand-icon" src="./icon.svg" width="32" height="32" alt="">
+    <div class="brand-copy">
+      <h1>ぼうさいみっけ</h1>
+      <p>地図とカレンダーで、近くの防災イベントを探そう</p>
+    </div>
+    <div class="header-links">
+      <button id="about-open" type="button">使い方</button>
       <a class="lab-link" href="https://bousai-wx-lab.com/">Bousai Wx Lab</a>
     </div>
   </header>
-  <main class="wrap">
+  <main>
     <p id="load-status" class="load-status" role="status">イベント情報を読み込んでいます。</p>
-    <div id="tool" hidden>
-      <section class="filters" aria-label="絞り込み">
+    <div id="tool" class="workspace" hidden>
+      <aside class="sidebar" id="sidebar" aria-label="イベントの検索と結果">
+        <div class="search-head">
+          <h2>防災イベントを探す</h2>
+          <button id="reset" class="quiet" type="button">条件をクリア</button>
+        </div>
+        <div class="mode-bar">
+          <div class="segmented" role="group" aria-label="検索結果の表示方法">
+            <button type="button" id="mode-map" aria-pressed="true" aria-controls="map-panel">地図</button>
+            <button type="button" id="mode-calendar" aria-pressed="false" aria-controls="calendar-panel">カレンダー</button>
+          </div>
+          <div><p id="result-count" role="status"></p><p id="sidebar-updated"></p></div>
+        </div>
+        <div class="mobile-filter">
+          <button id="filters-toggle" type="button" aria-expanded="false" aria-controls="event-filters">検索条件</button>
+          <button id="mobile-reset" type="button">条件をクリア</button>
+        </div>
+      <section class="filters" id="event-filters" aria-label="絞り込み">
+        <label class="search-label" for="event-query">イベント名・地域・キーワード</label>
+        <input type="search" id="event-query" placeholder="例　千葉 消防車" autocomplete="off">
         <div class="date-controls">
           <label>開催日<select id="date-mode">
             <option value="upcoming">開催予定</option><option value="day">日付を指定</option>
@@ -56,24 +75,25 @@
           <summary><span>体験内容</span><span id="type-summary">すべて</span></summary>
           <div id="type-options" class="filter-menu type-menu" role="group" aria-label="体験内容"></div>
         </details>
-        <button id="reset" class="quiet" type="button">条件をクリア</button>
+
       </section>
       <p id="filter-error" class="notice" role="status" hidden></p>
-      <div class="mode-bar" aria-label="表示切り替え">
-        <div class="segmented" role="group" aria-label="検索結果の表示方法">
-          <button type="button" id="mode-map" aria-pressed="true" aria-controls="map-panel">地図</button>
-          <button type="button" id="mode-calendar" aria-pressed="false" aria-controls="calendar-panel">カレンダー</button>
-        </div>
-        <p id="result-count" role="status"></p>
-      </div>
-      <div class="workspace">
-        <section class="visual" aria-label="地図・カレンダー">
-          <div id="map-panel" class="map-panel">
-            <div id="map" aria-label="掲載イベントの会場地図"></div>
-            <button type="button" id="fit-map" class="map-fit">会場をすべて表示</button>
-            <div id="map-hint" class="map-hint" role="status" hidden></div>
-            <div class="map-credit"><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a></div>
+        <section class="results" aria-labelledby="results-title">
+          <h2 id="results-title" tabindex="-1">開催予定</h2>
+          <p id="empty" hidden>掲載中の該当イベントはありません。日付や絞り込み条件を変えて探せます。</p>
+          <ul id="results" class="events"></ul>
+        </section>
+      </aside>
+      <section class="visual" aria-label="地図・カレンダー">
+        <div id="map-panel" class="map-panel">
+          <div id="map" aria-label="掲載イベントの会場地図"></div>
+          <div class="map-actions" aria-label="地図の表示範囲">
+            <button type="button" id="japan-map">全国表示</button>
+            <button type="button" id="fit-map">結果の範囲</button>
           </div>
+          <div id="map-hint" class="map-hint" role="status" hidden></div>
+          <div class="map-credit"><a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a></div>
+        </div>
           <section id="calendar-panel" class="calendar-panel" aria-label="月間カレンダー" hidden>
             <header class="calendar-head">
               <button type="button" id="prev-month" aria-label="前の月">‹</button>
@@ -82,19 +102,20 @@
             </header>
             <div id="calendar"></div>
           </section>
-        </section>
-        <section class="results" aria-labelledby="results-title">
-          <h2 id="results-title" tabindex="-1">開催予定</h2>
-          <p id="empty" hidden>掲載中の該当イベントはありません。日付や絞り込み条件を変えて探せます。</p>
-          <ul id="results" class="events"></ul>
-        </section>
+
+      </section>
+    </div>
+    <dialog id="about-dialog" aria-labelledby="about-title">
+      <div class="dialog-head"><h2 id="about-title">ぼうさいみっけの使い方</h2>
+        <form method="dialog"><button type="submit">閉じる</button></form>
       </div>
-      <footer class="foot">
+      <p>日付・地域・体験内容で、地図とカレンダーを同じ条件で絞り込めます。地図はドラッグで移動し、ホイールや二本指で拡大・縮小できます。数字の丸を押すと、その周辺の会場を表示します。</p>
+      <div class="foot">
         <p id="coverage"></p>
         <p id="source-status" hidden></p>
         <p>地図のピンは会場周辺の目安です。当日の開催状況や参加条件は、各イベントの公式案内をご確認ください。</p>
-      </footer>
-    </div>
+      </div>
+    </dialog>
     <noscript><p class="notice">地図とカレンダーを利用するには、ブラウザのJavaScriptを有効にしてください。</p></noscript>
   </main>
 </body>

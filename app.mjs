@@ -10,6 +10,7 @@ const mobile = window.matchMedia("(max-width: 780px)");
 const state = { calendarMonth: initialMonth, selectedId: "" };
 const statusLabels = { changed: "変更あり", cancelled: "中止", postponed: "延期" };
 const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
+const japanBounds = [[24.01, 122.94], [45.55, 145.88]];
 const mapStart = [36.2, 137.4];
 let events = [];
 let markers;
@@ -104,6 +105,15 @@ function readFilters() {
   };
 }
 
+function visibleResults(bounds, areas, tags) {
+  const terms = get("event-query").value.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
+  return filterEvents(events, bounds, areas, tags).filter((event) => {
+    const searchable = [event.title, event.prefecture, event.municipality, event.venue,
+      ...event.activities.map((tag) => activities[tag])].join(" ").normalize("NFKC").toLowerCase();
+    return terms.every((term) => searchable.includes(term));
+  });
+}
+
 function sessionDates(event) {
   return event.sessions.map(({ start, end }) =>
     start === end ? shortDay(start) : shortDay(start) + "〜" + shortDay(end)
@@ -116,7 +126,7 @@ function selectEvent(id) {
     result.classList.toggle("selected", result.dataset.id === id);
   }
   for (const [key, marker] of markerById) {
-    marker.getElement()?.classList.toggle("is-selected", id === key);
+    marker.getElement()?.classList.toggle("is-selected", marker._eventGroup ? marker._eventGroup.some((event) => event.id === id) : id === key);
   }
 }
 
@@ -124,7 +134,13 @@ function showOnMap(event) {
   setView("map");
   if (map) {
     map.setView([event.lat, event.lng], Math.max(map.getZoom(), 12), { animate: false });
-    markerById.get(event.id)?.openPopup();
+    drawMarkers();
+    const marker = markerById.get(event.id);
+    if (marker?._eventGroup) {
+      showGroup(marker, marker._eventGroup);
+    } else {
+      marker?.openPopup();
+    }
   }
   selectEvent(event.id);
 }
@@ -170,7 +186,7 @@ function fitMap(results) {
     const bounds = results.map(({ lat, lng }) => [lat, lng]);
     map.fitBounds(bounds, { animate: false, padding: [38, 38], maxZoom: 10 });
   } else {
-    map.setView(mapStart, 5, { animate: false });
+    showJapan();
   }
 }
 
@@ -182,24 +198,78 @@ function updateMapHint(hasEvents) {
   hint.hidden = !hint.textContent;
 }
 
-function renderMap(results, fit) {
-  if (map) {
+let mappedEvents = [];
+let rendering = false;
+
+function showJapan() {
+  if (!map || get("map-panel").hidden) return;
+  map.fitBounds(japanBounds, { animate: false, padding: [24, 23], maxZoom: 6 });
+}
+
+function showGroup(marker, group) {
+  const bounds = window.L.latLngBounds(group.map(({ lat, lng }) => [lat, lng]));
+  const nextZoom = Math.min(map.getBoundsZoom(bounds, false, [90, 90]), map.getZoom() + 3, 16);
+  if (nextZoom > map.getZoom() && !bounds.getSouthWest().equals(bounds.getNorthEast())) {
+    map.setView(bounds.getCenter(), nextZoom, { animate: false });
+    return;
+  }
+  const panel = node("div", "group-popup");
+  panel.append(node("strong", "", group.length + "件のイベント"));
+  for (const event of group) {
+    const item = node("p");
+    item.append(node("span", "", shortDay(event.sessions[0].start) + " " + event.title), officialLink(event));
+    panel.append(item);
+  }
+  marker.bindPopup(panel, { maxWidth: 275 }).openPopup();
+}
+
+function drawMarkers() {
+  if (!map || rendering || get("map-panel").hidden) return;
+  rendering = true;
+  try {
     markers.clearLayers();
     markerById = new Map();
-    for (const event of results) {
-      const icon = window.L.divIcon({ className: "event-pin", iconSize: [23, 23], iconAnchor: [11, 11], html: node("span", "", "•") });
-      const marker = window.L.marker([event.lat, event.lng], { icon, title: event.title, keyboard: true });
+    const groups = new Map();
+    for (const event of mappedEvents) {
+      const pixel = map.project([event.lat, event.lng], map.getZoom());
+      const key = Math.round(pixel.x / 47) + ":" + Math.round(pixel.y / 47);
+      const group = groups.get(key) || [];
+      group.push(event);
+      groups.set(key, group);
+    }
+    for (const group of groups.values()) {
+      const first = group[0];
+      if (group.length > 1) {
+        const lat = group.reduce((sum, e) => sum + e.lat, 0) / group.length;
+        const lng = group.reduce((sum, e) => sum + e.lng, 0) / group.length;
+        const icon = window.L.divIcon({ className: "event-group", iconSize: [42, 42], iconAnchor: [21, 21], html: node("span", "", String(group.length)) });
+        const marker = window.L.marker([lat, lng], { icon, title: group.length + "件の会場を表示", keyboard: true });
+        marker._eventGroup = group;
+        marker.on("click", () => showGroup(marker, group));
+        markers.addLayer(marker);
+        for (const event of group) markerById.set(event.id, marker);
+        continue;
+      }
+      const icon = window.L.divIcon({ className: "event-pin", iconSize: [24, 24], iconAnchor: [12, 12], html: node("span", "", "•") });
+      const marker = window.L.marker([first.lat, first.lng], { icon, title: first.title, keyboard: true });
       const popup = node("div");
-      popup.append(node("strong", "", event.title), node("p", "", sessionDates(event) + " " + event.venue), officialLink(event));
+      popup.append(node("strong", "", first.title), node("p", "", sessionDates(first) + " " + first.venue), officialLink(first));
       marker.bindPopup(popup, { maxWidth: 250 });
-      marker.on("popupopen", () => selectEvent(event.id));
+      marker.on("popupopen", () => selectEvent(first.id));
       markers.addLayer(marker);
-      marker.getElement()?.setAttribute("aria-label", event.title);
-      markerById.set(event.id, marker);
+      marker.getElement()?.setAttribute("aria-label", first.title);
+      markerById.set(first.id, marker);
     }
     selectEvent(state.selectedId);
-    if (fit) fitMap(results);
+  } finally {
+    rendering = false;
   }
+}
+
+function renderMap(results, fit) {
+  mappedEvents = results;
+  if (fit) fitMap(results);
+  drawMarkers();
   updateMapHint(results.length > 0);
 }
 
@@ -207,14 +277,14 @@ function initMap() {
   try {
     const library = window.L;
     map = library.map(get("map"), {
-      minZoom: 5, maxZoom: 18, zoomControl: true, attributionControl: false,
+      minZoom: 4, maxZoom: 18, zoomControl: true, attributionControl: false,
       maxBounds: [[18, 114], [51, 158]], maxBoundsViscosity: 0.85,
-      scrollWheelZoom: false, zoomSnap: 0.5,
+      scrollWheelZoom: true, doubleClickZoom: true, touchZoom: true, zoomSnap: 0.5,
     }).setView(mapStart, 5);
     map.zoomControl.getContainer().querySelector(".leaflet-control-zoom-in").setAttribute("aria-label", "拡大");
     map.zoomControl.getContainer().querySelector(".leaflet-control-zoom-out").setAttribute("aria-label", "縮小");
     const tiles = library.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
-      maxNativeZoom: 18, noWrap: true, bounds: [[19, 119], [47, 155]], referrerPolicy: "no-referrer",
+      maxNativeZoom: 18, noWrap: true, referrerPolicy: "no-referrer",
     });
     tiles.on("tileerror", () => {
       if (!get("map").querySelector(".leaflet-tile-loaded")) {
@@ -230,24 +300,31 @@ function initMap() {
     });
     tiles.addTo(map);
     markers = library.layerGroup().addTo(map);
+    library.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
+    map.on("zoomend", drawMarkers);
+    new ResizeObserver(() => {
+      if (!get("map-panel").hidden) map?.invalidateSize({ pan: false });
+    }).observe(get("map"));
+    showJapan();
   } catch {
     mapError = true;
     map = null;
     get("fit-map").hidden = true;
+    get("japan-map").hidden = true;
   }
 }
 
 function renderCalendar(results, bounds) {
   const month = state.calendarMonth;
   get("calendar-title").textContent = month.slice(0, 4) + "年" + Number(month.slice(5)) + "月";
-  get("prev-month").disabled = month === "1900-01";
+  get("prev-month").disabled = month <= initialMonth;
   get("next-month").disabled = month === "2199-12";
   const grid = node("div", "calendar-grid");
   weekdays.forEach((day) => grid.append(node("span", "weekday", day)));
   const selectedDay = get("date-mode").value === "day" ? get("date-day").value : "";
   for (const { date, inMonth, count } of calendarDays(month, results, bounds)) {
     const day = button("", inMonth ? "day" : "day outside");
-    day.disabled = !inMonth;
+    day.disabled = !inMonth || date < today;
     day.append(node("span", "day-number", date.slice(8).replace(/^0/, "")));
     if (inMonth) {
       day.dataset.date = date;
@@ -269,7 +346,7 @@ function renderCalendar(results, bounds) {
 
 function update({ fit = true } = {}) {
   const { areas, tags, bounds } = readFilters();
-  const results = filterEvents(events, bounds, areas, tags);
+  const results = visibleResults(bounds, areas, tags);
   const error = get("filter-error");
   error.textContent = bounds ? "" : "開催日を入力してください。期間は開始日から終了日の順に指定します。";
   error.hidden = !!bounds;
@@ -290,7 +367,7 @@ function setView(view) {
   get("mode-calendar").setAttribute("aria-pressed", String(view === "calendar"));
   if (view === "map" && map) {
     map.invalidateSize({ pan: false });
-    if (state.selectedId === "") get("fit-map").click();
+    drawMarkers();
   }
 }
 
@@ -308,9 +385,14 @@ function installControls() {
   get("mode-calendar").addEventListener("click", () => setView("calendar"));
   get("prev-month").addEventListener("click", () => moveMonth(-1));
   get("next-month").addEventListener("click", () => moveMonth(1));
-  get("fit-map").addEventListener("click", () => {
-    const { bounds, areas, tags } = readFilters();
-    fitMap(filterEvents(events, bounds, areas, tags));
+  get("fit-map").addEventListener("click", () => fitMap(mappedEvents));
+  get("japan-map").addEventListener("click", showJapan);
+  get("event-query").addEventListener("input", () => update({ fit: false }));
+  get("mobile-reset").addEventListener("click", () => get("reset").click());
+  get("about-open").addEventListener("click", () => get("about-dialog").showModal());
+  get("filters-toggle").addEventListener("click", () => {
+    const open = get("sidebar").classList.toggle("filters-open");
+    get("filters-toggle").setAttribute("aria-expanded", String(open));
   });
   for (const id of ["date-mode", "date-day", "date-month", "date-start", "date-end", "area-options", "type-options"]) {
     get(id).addEventListener("change", () => {
@@ -322,6 +404,7 @@ function installControls() {
   get("reset").addEventListener("click", () => {
     document.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = false; });
     initializeDates();
+    get("event-query").value = "";
     state.calendarMonth = initialMonth;
     state.selectedId = "";
     update();
@@ -355,7 +438,12 @@ async function start() {
     });
     if (!response.ok) throw new Error("Event data unavailable");
     data = await response.json();
-    events = validateEventData(data);
+    events = validateEventData(data).map((event) => ({
+      ...event,
+      sessions: event.sessions.filter(({ end }) => end >= today)
+        .map(({ start, end }) => ({ start: start < today ? today : start, end })),
+    })).filter((event) => event.sessions.length)
+      .sort((a, b) => a.sessions[0].start.localeCompare(b.sessions[0].start));
   } catch {
     get("load-status").textContent = "イベント情報を読み込めません。ページを再読み込みしてください。";
     return;
@@ -366,14 +454,15 @@ async function start() {
     const updated = new Intl.DateTimeFormat("ja-JP", {
       timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short",
     }).format(new Date(data.generatedAt));
-    get("coverage").textContent = "収集 " + updated + "（日本時間） ｜ 掲載地域 " + coverage;
-    const names = { municipalOpenData: "自治体オープンデータ", teamBousai: "TEAM防災ジャパン", bosaiPlus: "Bosai+" };
+    get("coverage").textContent = "掲載更新 " + updated + "（日本時間） ｜ 掲載地域 " + coverage;
+    const names = { municipalOpenData: "自治体オープンデータ", teamBousai: "TEAM防災ジャパン", bosaiPlus: "Bosai+", organizerNotices: "主催者の公式案内" };
     const states = { ok: "確認済み", partial: "一部を確認", unavailable: "取得できず" };
     const checked = Object.entries(names).map(([key, label]) =>
       label + " " + (states[data.sources[key]?.state] || "未確認")
     );
     get("source-status").textContent = checked.join(" ｜ ") + "。掲載範囲は取得・確認できた地域とイベントです。";
     get("source-status").hidden = false;
+    get("sidebar-updated").textContent = "掲載更新 " + updated;
   } else {
     get("coverage").textContent = "掲載地域 " + coverage + " ｜ 主催者発表の確認日 " + data.checkedOn;
   }
@@ -383,7 +472,7 @@ async function start() {
   get("tool").hidden = false;
   get("load-status").hidden = true;
   initMap();
-  update();
+  update({ fit: false });
 }
 
 start();

@@ -12,8 +12,8 @@ from zoneinfo import ZoneInfo
 import privacy_gate
 
 JAPAN = ZoneInfo("Asia/Tokyo")
-MAX_BYTES = 160_000
-MAX_EVENTS = 160
+MAX_BYTES = 900_000
+MAX_EVENTS = 1000
 PREFECTURES = tuple(
     "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 "
     "新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 "
@@ -36,12 +36,24 @@ LEGACY_OFFICIAL = {
     "www.city.nagoya.jp": "愛知県",
     "www.city.sapporo.jp": "北海道",
     "www.city.oita.oita.jp": "大分県",
+    "www.city.ohtawara.tochigi.jp": "栃木県",
+    "www.city.toyonaka.osaka.jp": "大阪府",
+    "www.city.sendai.jp": "宮城県",
+    "www.city.kumamoto.jp": "熊本県",
+    "www.city.saitama.lg.jp": "埼玉県",
+    "www.city.niigata.lg.jp": "新潟県",
+    "www.city.hamamatsu.shizuoka.jp": "静岡県",
+    "www.city.okayama.jp": "岡山県",
+    "www.yokohama-dezome.jp": "神奈川県",
+    "www.city.amagasaki.hyogo.jp": "兵庫県",
+    "bosaifea.com": "東京都",
     "www.city.kyoto.lg.jp": "京都府",
     "www.pref.shizuoka.jp": "静岡県",
     "www.pref.miyagi.jp": "宮城県",
 }
 CATALOGS = {"search.ckan.jp", "data.bodik.jp", "data.data4citizen.jp", "yamaguchi-opendata.jp"}
-SOURCES = {"municipalOpenData", "teamBousai", "bosaiPlus"}
+BASE_SOURCES = {"municipalOpenData", "teamBousai", "bosaiPlus"}
+SOURCES = BASE_SOURCES | {"organizerNotices"}
 ACTIVITIES = {
     "earthquake", "gear", "food", "vehicleRide", "vehicleShow", "firefighting",
     "firstAid", "drill", "workshop",
@@ -139,7 +151,7 @@ def validate_feed(payload: bytes, *, initial: bool = False) -> dict:
         timestamp = datetime.fromisoformat(data["generatedAt"])
         if timestamp.tzinfo is None or timestamp.astimezone(JAPAN).date() != checked:
             raise ValueError("invalid event feed timestamp")
-        if set(data["sources"]) != SOURCES:
+        if set(data["sources"]) not in (BASE_SOURCES, SOURCES):
             raise ValueError("missing collection source")
         for record in data["sources"].values():
             if not isinstance(record, dict) or set(record) != SOURCE_FIELDS or record["state"] not in {"ok", "partial", "unavailable"}:
@@ -182,7 +194,8 @@ def validate_feed(payload: bytes, *, initial: bool = False) -> dict:
             if not isinstance(session, dict) or set(session) != {"start", "end"}:
                 raise ValueError("invalid event session")
             start, end = iso_day(session["start"]), iso_day(session["end"])
-            if end < start or (end - start).days > 366 or (previous and start <= previous):
+            if (end < start or (end - start).days > 366 or (previous and start <= previous)
+                    or (version == 2 and set(data["sources"]) == SOURCES and start < checked)):
                 raise ValueError("invalid event date interval")
             previous = end
         tags = event["activities"]

@@ -5,13 +5,15 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import csv
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, timedelta, timezone
 from html.parser import HTMLParser
+from email.utils import format_datetime
 from http.client import HTTPException
 import io
 import json
 import re
 import unicodedata
+from urllib.error import HTTPError
 from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -21,17 +23,17 @@ TEAM = "https://bosaijapan.jp/event/"
 BOSAI = "https://bosai-plus.info/event-calendar/"
 CATALOG = "https://search.ckan.jp/backend/api/package_search"
 KAWASAKI = "https://eventapp.city.kawasaki.jp/data/api/v1/events"
-KEYWORDS = re.compile(r"防災|減災|防火|消防|地震体験|水防訓練|避難訓練|避難生活|救命講習|災害伝承")
+KEYWORDS = re.compile(r"防災|減災|防火|消防|出初(?:め)?式|地震体験|水防訓練|避難訓練|避難生活|救命講習|災害伝承|もしもフェスタ|備えるフェスタ")
 LICENSE = re.compile(r"^(?:cc[-_ ]?by|cc0|pdl)(?:[-_ .]?(?:\d|jp|intl))*$", re.I)
 HTML_TYPE = {"text/html", "application/xhtml+xml"}
-SKIP_ELEMENTS = {"head", "script", "style", "header", "footer", "nav", "aside", "svg", "noscript"}
+SKIP_ELEMENTS = {"script", "style", "header", "footer", "nav", "aside", "svg", "noscript"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "wbr"}
 DATE_PATTERN = re.compile(
     r"(?:(?:(20\d{2})年?[/\.\-]?|令和\s*(\d{1,2}|元)年)\s*)?"
     r"(1[0-2]|0?[1-9])\s*([月/\.\-])\s*(3[01]|[12]\d|0?[1-9])(日|(?![\d]))"
 )
-DATE_HEADER = re.compile(r"^(?:[0-9]+[.、)）]\s*|【[^】]{0,15}】\s*)?(?:開催(?:日(?:時|程)?|時間|期間)|実施(?:日(?:時|程)?|時間|期間)|(?:訓練|イベント)?日時|日程|とき|期日|日時・会場)(?=$|[・：: 　\d（(令])")
-PLACE_HEADER = re.compile(r"^(?:[0-9]+[.、)）]\s*|【[^】]{0,15}】\s*)?(?:開催(?:場所|会場)|実施(?:場所|会場)|訓練会場|会場|場所|ところ|施設名)(?=$|[：: 　])")
+DATE_HEADER = re.compile(r"^(?:[0-9]+[.、)）]\s*|【[^】]{0,15}】\s*)?(?:開催(?:日(?:時|程)?|時間|期間)|実施(?:日(?:時|程)?|時間|期間)|(?:訓練|イベント)?日時|日程|とき|期日|日時・会場|日 時|日付|月日|開催予定日|イベント日時|実施日程)(?=$|[・：: 　\d（(令])")
+PLACE_HEADER = re.compile(r"^(?:[0-9]+[.、)）]\s*|【[^】]{0,15}】\s*)?(?:開催(?:場所|会場)|実施(?:場所|会場)|訓練会場|会場|場所|場 所|ところ|施設名|開催地)(?=$|[：: 　])")
 REGIONS = (
     "hokkaido aomori iwate miyagi akita yamagata fukushima ibaraki tochigi gunma saitama chiba tokyo kanagawa "
     "niigata toyama ishikawa fukui yamanashi nagano gifu shizuoka aichi mie shiga kyoto osaka hyogo "
@@ -58,6 +60,10 @@ HOST_REGIONS = {
     "kisarazu": "千葉県", "bunkyo": "東京都", "fukuoka": "福岡県", "munakata": "福岡県",
     "yokohama": "神奈川県", "machida": "東京都", "edogawa": "東京都", "hannan": "大阪府",
     "kadoma": "大阪府", "neyagawa": "大阪府", "kawasaki": "神奈川県", "kanazawa": "石川県",
+    "mito": "茨城県", "funabashi": "千葉県", "sodegaura": "千葉県", "himeji": "兵庫県",
+    "sasebo": "長崎県", "matsubara": "大阪府", "tsukuba": "茨城県", "chita": "愛知県",
+    "utsunomiya": "栃木県", "higashiosaka": "大阪府", "sagamihara": "神奈川県",
+    "toyama": "富山県", "fukuyama": "広島県", "nishinomiya": "兵庫県", "tottori": "鳥取県",
 }
 MUNI_NAME = re.compile(r"^([\u3400-\u9fff々ぁ-ヶー]{1,12}市(?:[\u3400-\u9fff々ぁ-ヶー]{1,10}区)?|[\u3400-\u9fff々ぁ-ヶー]{1,12}[区町村])$")
 ATTR_NAME = re.compile(r"([\u3400-\u9fff々ぁ-ヶー]{1,9}市(?:[\u3400-\u9fff々ぁ-ヶー]{1,8}区)?|[\u3400-\u9fff々ぁ-ヶー]{1,9}[区町村])")
@@ -75,6 +81,10 @@ class CollectionError(Exception):
     pass
 
 
+class NotModified(CollectionError):
+    pass
+
+
 class ApprovedRedirect(HTTPRedirectHandler):
     max_redirections = 4
 
@@ -89,13 +99,16 @@ class ApprovedRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, redirect)
 
 
-def fetch(url, allowed, *, query=False, kinds=None, limit=2_500_000):
+def fetch(url, allowed, *, query=False, kinds=None, limit=2_500_000, since=None):
     url = safe_url(url, allowed, query=query)
     if not url:
         raise CollectionError("unapproved collection endpoint")
     opener = build_opener(ProxyHandler({}), ApprovedRedirect(allowed, query))
     try:
-        request = Request(url, headers={"User-Agent": "BousaiEventMap/1.0", "Accept-Language": "ja"})
+        headers = {"User-Agent": "BousaiEventMap/1.0", "Accept-Language": "ja"}
+        if since:
+            headers["If-Modified-Since"] = format_datetime(since.astimezone(timezone.utc), usegmt=True)
+        request = Request(url, headers=headers)
         with opener.open(request, timeout=8) as response:
             content_type = response.headers.get_content_type()
             if kinds and content_type not in kinds:
@@ -104,6 +117,10 @@ def fetch(url, allowed, *, query=False, kinds=None, limit=2_500_000):
             if len(payload) > limit or not payload:
                 raise CollectionError("unexpected source size")
             return payload, response.geturl(), response.headers.get_content_charset()
+    except HTTPError as error:
+        if since and error.code == 304:
+            raise NotModified("source unchanged") from None
+        raise CollectionError("source request failed") from None
     except (OSError, ValueError, HTTPException) as error:
         raise CollectionError("source request failed") from error
 
@@ -183,8 +200,8 @@ class PageParser(HTMLParser):
         self.stack[-1].children.append(data)
 
 
-def page(url, allowed):
-    payload, final, charset = fetch(url, allowed, kinds=HTML_TYPE)
+def page(url, allowed, *, since=None):
+    payload, final, charset = fetch(url, allowed, kinds=HTML_TYPE, since=since)
     parser = PageParser()
     parser.feed(decode(payload, charset))
     return parser.root, final
@@ -373,7 +390,7 @@ def bosai(today, end):
             result.failures += 1
             continue
         for row in doc.walk({"tr"}):
-            cells = list(row.walk({"td"}))
+            cells = [child for child in row.children if isinstance(child, Element) and child.tag in {"td", "th"}]
             if len(cells) < 3 or not cells[0].text().isdigit():
                 continue
             try:
@@ -384,19 +401,33 @@ def bosai(today, end):
                 continue
             text = cells[2].text()
             pref = region(text)
+            by_url = {}
             for label, url in links(cells[2], final):
+                if label and label not in by_url.setdefault(url, []):
+                    by_url[url].append(label)
+            row_titles = [value for value in re.findall(r"「([^」]+)」", text) if KEYWORDS.search(value)]
+            for url, labels in by_url.items():
                 official = safe_url(url, government)
                 if not official or urlsplit(official).path.lower().endswith((".pdf", ".xlsx", ".docx")):
                     continue
-                quoted = re.search(r"「(.+?)」", label)
-                title = quoted.group(1) if quoted else label
-                if not KEYWORDS.search(title):
+                joined = " ".join(labels)
+                quoted = re.search(r"「(.+?)」", joined)
+                title = quoted.group(1) if quoted else max(labels, key=len)
+                matching = [value for value in row_titles if re.sub(r"\s+", "", value) in re.sub(r"\s+", "", joined)]
+                if not matching and len(row_titles) == 1 and len(by_url) == 1:
+                    matching = row_titles
+                if matching:
+                    title = max(matching, key=len)
+                if not KEYWORDS.search(title + joined) and not matching:
                     continue
+                if "「" in title or not KEYWORDS.search(title):
+                    title = ""
+                title = norm(title)
                 host = urlsplit(official).hostname
                 found = region("", host) or pref
                 old = unique_leads.get(official)
                 if old:
-                    unique_leads[official] = Lead(old.source, old.title, old.url,
+                    unique_leads[official] = Lead(old.source, title if len(title) > len(old.title) else old.title, old.url,
                         tuple(sorted(set(old.sessions) | {(day, day)})), old.prefecture or found, old.municipality)
                 else:
                     unique_leads[official] = Lead("bosaiPlus", title, official, ((day, day),), found, municipality(text, found))
@@ -490,11 +521,11 @@ def read_dataset(resource, owner, today, end):
     return leads
 
 
-def catalog(today, end):
+def catalog(today, end, since=None):
     result = Discovery()
     datasets = {}
-    for query in ('title:"イベント一覧"', 'title:"イベント情報"', 'title:"防災イベント"'):
-        args = urlencode({"q": query, "sort": "metadata_modified desc", "rows": 45})
+    for query in ('title:"イベント一覧"', 'title:"イベント情報"', 'title:"防災イベント"', 'title:"行事予定"'):
+        args = urlencode({"q": query, "sort": "metadata_modified desc", "rows": 250})
         try:
             payload, _, _ = fetch(CATALOG + "?" + args, source_host, query=True)
             packages = json.loads(payload)["result"]["results"]
@@ -509,7 +540,8 @@ def catalog(today, end):
                 continue
             raw_id = norm(package.get("xckan_id") or package.get("name"))
             stamp = norm(package.get("xckan_last_updated") or package.get("metadata_modified"))
-            if stamp[:10] < (today - timedelta(days=275)).isoformat():
+            lower = (since.date() - timedelta(days=2)) if since else (today - timedelta(days=275))
+            if stamp[:10] < lower.isoformat():
                 continue
             license_id = norm(package.get("license_id"))
             if not LICENSE.fullmatch(license_id):
@@ -521,12 +553,7 @@ def catalog(today, end):
             if csvs and raw_id:
                 recent = max(csvs, key=lambda res: norm(res.get("last_modified") or res.get("created") or res["url"]))
                 datasets[raw_id] = (stamp, recent["url"], (raw_id, owner))
-    recent = sorted(datasets.values(), reverse=True)
-    rotating = recent[14:]
-    if rotating:
-        pivot = (today.toordinal() * 12) % len(rotating)
-        recent = recent[:14] + rotating[pivot:] + rotating[:pivot]
-    selected = [(url, owner) for _, url, owner in recent[:26]]
+    selected = [(url, owner) for _, url, owner in sorted(datasets.values(), reverse=True)]
 
     def attempt(item):
         try:
@@ -541,4 +568,44 @@ def catalog(today, end):
             else:
                 result.checked += 1
                 result.leads.extend(response)
+    return result
+
+# The first component is an official notice or event calendar address.
+# Region and municipal labels are search metadata. Event facts come from the notice.
+ORGANIZER_PAGES = (
+    ("https://www.city.sapporo.jp/s128/240427.html", "北海道", "札幌市"),
+    ("https://www.tfd.metro.tokyo.lg.jp/inf/dezome/index.html", "東京都", "江東区"),
+    ("https://www.city.sasebo.lg.jp/syoubou/yobou/dezomesiki.html", "長崎県", "佐世保市"),
+    ("https://www.city.mito.lg.jp/site/shobo/88077.html", "茨城県", "水戸市"),
+    ("https://www.city.funabashi.lg.jp/kurashi/shoubou/001/p121321.html", "千葉県", "船橋市"),
+    ("https://www.city.kobe.lg.jp/a46152/bousaitudoi/04_2027.html", "兵庫県", "神戸市"),
+    ("https://www.city.nagoya.jp/bousai/shoubou/1013262/1012722/1052144.html", "愛知県", "名古屋市"),
+    ("https://www.city.himeji.lg.jp/shisei/0000031678.html", "兵庫県", "姫路市"),
+    ("https://www.city.gifu.lg.jp/kurashi/syoubou/1001548/1001553/1042076.html", "岐阜県", "岐阜市"),
+    ("https://www.city.sodegaura.lg.jp/soshiki/shobo-somu/reiwagonendezomesiki.html", "千葉県", "袖ケ浦市"),
+    ("https://www.city.matsubara.lg.jp/docs/3175777.html", "大阪府", "松原市"),
+    ("https://www.city.chita.lg.jp/docs/2026102800018/", "愛知県", "知多市"),
+    ("https://www.city.tsukuba.lg.jp/kurashi/oshirase/29741.html", "茨城県", "つくば市"),
+    ("https://www.city.yokohama.lg.jp/city-info/koho-kocho/press/shobo/2026/1015dezome2027.html", "神奈川県", "横浜市"),
+    ("https://www.city.yokohama.lg.jp/kanko-bunka/kanko-event/eventannai/kyoku-sagasu/shobo/minamidezome2027.html", "神奈川県", "横浜市南区"),
+    ("https://www.city.toyonaka.osaka.jp/machi/shigaichiseibi/shigaichiseibi_topi/mosimofesta_2026.html", "大阪府", "豊中市"),
+    ("https://www.city.kumamoto.jp/kiji00352188/index.html", "熊本県", "熊本市"),
+    ("https://www.city.matsuyama.ehime.jp/kurashi/bosai/sbbousai/sboshirase/fesuta.html", "愛媛県", "松山市"),
+    ("https://www.city.kawasaki.jp/601/page/0000191366.html", "神奈川県", "川崎市"),
+    ("https://www.city.kawasaki.jp/miyamae/page/0000192100.html", "神奈川県", "川崎市宮前区"),
+    ("https://www.city.kyoto.lg.jp/shobo/page/0000360202.html", "京都府", "京都市"),
+    ("https://www.city.okayama.jp/webkouhoushi/0000087141.html", "岡山県", "岡山市"),
+    ("https://www.city.ginowan.lg.jp/soshiki/shobo/keibouka/11458.html", "沖縄県", "宜野湾市"),
+    ("https://www.city.kobe.lg.jp/a27706/729125010359.html", "兵庫県", "神戸市垂水区"),
+    ("https://www.city.kobe.lg.jp/a08868/655417419124.html", "兵庫県", "神戸市"),
+    ("https://www.city.amagasaki.hyogo.jp/kurashi/syobo/infomation/1023629.html", "兵庫県", "尼崎市"),
+    ("https://www.yokohama-dezome.jp/", "神奈川県", "横浜市"),
+    ("https://bosaifea.com/", "東京都", "港区"),
+)
+
+
+def organizer_notices():
+    result = Discovery(checked=len(ORGANIZER_PAGES))
+    for url, prefecture, city in ORGANIZER_PAGES:
+        result.leads.append(Lead("organizerNotices", "", url, (), prefecture, city))
     return result

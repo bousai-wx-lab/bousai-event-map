@@ -10,12 +10,12 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
-from event_feed import JAPAN, MAX_EVENTS, NOTE, STALE_NOTE, clean_text, coordinates, iso_day, validate_feed
+from event_feed import JAPAN, MAX_BYTES, MAX_EVENTS, NOTE, STALE_NOTE, clean_text, coordinates, iso_day, validate_feed
 from event_sources import (
-    CollectionError, DATE_HEADER, KEYWORDS, PLACE_HEADER, Lead, bosai, catalog, dates, fetch,
-    government, kawasaki, municipality, norm, overlaps, page, region, team,
+    CollectionError, DATE_HEADER, KEYWORDS, PLACE_HEADER, Lead, NotModified, bosai, catalog, dates, fetch,
+    government, kawasaki, links, municipality, norm, organizer_notices, overlaps, page, region, team,
 )
 
 PREVIOUS = "https://bousai-wx-lab.github.io/bousai-event-map/data/events.json"
@@ -35,22 +35,22 @@ PROGRAM = re.compile(r"一部|プログラム|コーナー|体験|種目|展示|
 CANCELLATION = r"開催を中止|実施を中止|中止(?:となりました|します|しました|のお知らせ|について|決定)|[【\[(]中止[】\])]"
 POSTPONED = r"開催を延期|実施を延期|延期(?:となりました|します|しました|のお知らせ|について|決定)|[【\[(]延期[】\])]"
 CHANGED = r"(?:日程|開催日|会場|開催場所|開催時間|開始時間|プログラム|内容)\s*(?:を|の|に)?\s*変更|一部変更|変更のお知らせ"
-VENUE_KIND = re.compile(r"公園|広場|駐車場|会館|体育館|ホール|センター|学校|施設|庁舎|役所|役場|消防署|消防局|モール|交流館|市民館|公民館|競技場|図書館|会議室|駅|プラザ|緑地|展示場|ドーム|会議場|スタジアム|ユリックス|アリーナ|大学|ガーデン|保健所|エポックなかはら")
-CONTACT = re.compile(r"お問い合わせ|問い合わせ|問合せ|このページ|この記事|アンケート|ページトップ|関連リンク")
+VENUE_KIND = re.compile(r"公園|広場|駐車場|会館|体育館|ホール|センター|学校|施設|庁舎|役所|役場|消防署|消防局|モール|交流館|市民館|公民館|競技場|図書館|会議室|駅|プラザ|緑地|展示場|ドーム|会議場|スタジアム|ユリックス|アリーナ|大学|ガーデン|保健所|エポックなかはら|小学校|中学校|岸壁|カピオ|フォーラム|運動場|ふ頭|ふれあい|ガレージ|公会堂|ターミナル|会場|神社|地区センター|防災館")
+CONTACT = re.compile(r"お問い合わせ|問い合わせ|問合せ|お問合せ|このページ|この記事|アンケート|ページトップ|関連リンク")
 PRIVATE_TEXT = re.compile(r"(?:氏|さん|さま|様)(?:[（(、,・\s]|$)|(?:氏名|講師|担当|連絡先|電話|FAX|自宅)\s*[:：]|(?:丁目|番地)|[0-9]+[-‐－][0-9]+[-‐－][0-9]+")
 EVENT_STOP = re.compile(r"開催しました|実施しました|開催結果|活動報告|開催報告|過去の|お知らせ一覧|イベント一覧|防災情報$")
 NOT_PUBLIC = re.compile(r"一般(?:の方の|の|参加は|参加を)?(?:参加|入場|見学)?(?:できません|不可)|関係者のみ|対象は関係者")
 TIME = re.compile(r"(午前|午後)?\s*(\d{1,2})(?::(\d{2})|時\s*(?:(\d{1,2})分)?)")
-WINDOW = 120
-RETENTION = 21
-MAX_OFFICIAL = 120
+WINDOW = 400
+MAX_OFFICIAL = 1400
 LOCATION_UNKNOWN = "会場は主催者案内へ"
 
 
 def title_key(value):
     value = re.sub(r"令和\s*\d+\s*年度?|20\d\d\s*年度?|第\s*\d+\s*回", "", norm(value))
     value = re.sub(r"^(?:[【\[(][^】\])]+[】\])])+", "", value)
-    value = re.sub(r"(?:を開催します|を実施します|のお知らせ|について|を開催|を実施)$", "", value)
+    value = re.sub(r"(?:の開催について|を開催します|を実施します|を挙行いたします|を挙行します|のお知らせ|について|の開催|を開催|を実施)[!！。]*$", "", value)
+    value = value.replace("出初め式", "出初式")
     return re.sub(r"[\W_]", "", value.casefold())
 
 
@@ -64,6 +64,10 @@ def same_title(first, second):
 
 
 def event_status(title, labels):
+    if re.search(r"^[【\[(]中止[】\])]", title):
+        return "cancelled"
+    if re.search(r"^[【\[(]延期[】\])]", title):
+        return "postponed"
     notices = [title]
     notices.extend(text for tag, text in labels if tag in {"h2", "h3", "h4"} or len(text) <= 170)
     status = "scheduled"
@@ -93,8 +97,9 @@ def activities_for(title, blocks, status):
             matches = {tag for tag, pattern in ACTIVITY_PATTERNS.items() if re.search(pattern, sentence)}
             if not matches:
                 continue
-            if re.search(r"中止|延期|取りやめ|取り止め|行いません|できません|実施しません|変更前", sentence):
-                unavailable.update(matches)
+            if re.search(r"中止|延期|取りやめ|取り止め|行いません|できません|実施しません|ありません|変更前", sentence):
+                if not CONDITIONAL.search(sentence):
+                    unavailable.update(matches)
             elif not re.search(r"過去|昨年|参考|予定していた", sentence):
                 included.update(matches)
     return sorted(included - unavailable)
@@ -103,8 +108,16 @@ def activities_for(title, blocks, status):
 def find_section(blocks, header):
     found = []
     for index, (tag, text) in enumerate(blocks):
+        text = re.sub(r"^[・●○■◆▪]+\s*","", text)
+        text = re.sub(r"^【([^】]+)】\s*", r"\1:", text)
+        text = re.sub(r"^\([0-9]+\)\s*", "", text)
         match = header.search(text)
         if not match:
+            fields = re.split(r"(?<=\s)(?=(?:[・●○■◆▪]+\s*)?(?:日時|月日|開催日時|会場|場所|開催場所|内容|申込|開場|受付)[:：])", text)
+            for field in fields[1:]:
+                candidate = re.sub(r"^[・●○■◆▪]+\s*", "", field)
+                if nested := header.search(candidate):
+                    found.append(candidate[nested.end():].lstrip(":： "))
             continue
         remainder = text[match.end():].lstrip(":： ")
         if remainder in {"・会場", "・場所", "・会場等"}:
@@ -112,7 +125,7 @@ def find_section(blocks, header):
         if remainder:
             found.append(remainder)
         if not remainder or len(remainder) < 5:
-            for next_tag, value in blocks[index + 1:index + 4]:
+            for next_tag, value in blocks[index + 1:index + 9]:
                 if next_tag.startswith("h") or DATE_HEADER.search(value) or PLACE_HEADER.search(value) or CONTACT.search(value):
                     break
                 found.append(value)
@@ -128,8 +141,9 @@ def found_sessions(blocks, hint, today, end):
             found.update(dates(text, hint))
     trimmed = []
     for start, finish in sorted(found):
-        if not overlaps([(start, finish)], today - timedelta(days=RETENTION), end):
+        if not overlaps([(start, finish)], today, end):
             continue
+        start = max(start, today)
         if trimmed and start <= trimmed[-1][1]:
             trimmed[-1] = (trimmed[-1][0], max(trimmed[-1][1], finish))
         else:
@@ -137,14 +151,24 @@ def found_sessions(blocks, hint, today, end):
     return tuple(trimmed)
 
 
+def venue_strings(blocks):
+    labeled = find_section(blocks, PLACE_HEADER)
+    return labeled + find_section(blocks, DATE_HEADER)
+
+
 def venue_from(blocks):
-    for raw in find_section(blocks, PLACE_HEADER) + find_section(blocks, DATE_HEADER):
+    for raw in venue_strings(blocks):
+        raw = re.sub(r"^[・●◯○　 ]+", "", raw)
+        raw = re.split(r"[※*]", raw, maxsplit=1)[0].strip()
         if re.search(r"オンライン(?:のみ|開催)|Zoom(?:のみ|開催)|会場は申込", raw, re.I):
             continue
-        raw = re.sub(r"^(?:会場|場所|施設名|ところ)\s*[:：]\s*", "", raw)
+        raw = re.sub(r"^(?:会場|場所|施設名|ところ|式典)\s*[:：]\s*", "", raw)
+        bracket = re.search(r"【([^】]+)】", raw)
+        if bracket and VENUE_KIND.search(bracket.group(1)):
+            raw = bracket.group(1)
         venue = re.split(r"\s*(?:[（(]|\s(?:住所|所在地)[：:]?|〒|住所[：:])", raw, maxsplit=1)[0]
         venue = re.split(r"\s+[一-龯々ぁ-ヶ]{1,8}[市区町村][一-龯々ぁ-ヶ]+[0-9]", venue, maxsplit=1)[0]
-        if not re.search(r"開催|日時|[0-9]{1,2}月[0-9]{1,2}日", venue) and not PRIVATE_TEXT.search(venue) and VENUE_KIND.search(venue) and (venue := clean_text(venue, 100)):
+        if not re.search(r"開催|日時|駐車可能|アクセス|交通|会場は|会場に|フェスタ|参加|集合|訓練を|[0-9]{1,2}月[0-9]{1,2}日|^[0-9]+階\s", venue) and not PRIVATE_TEXT.search(venue) and VENUE_KIND.search(venue) and (venue := clean_text(venue, 100)):
             return venue
     return ""
 
@@ -172,25 +196,37 @@ def time_from(blocks):
 
 def official_content(doc, claimed):
     main = next(doc.walk({"main"}), doc)
-    h1s = [element for element in main.walk({"h1"}) if element.text()]
-    headline = next((el.text() for el in h1s if same_title(el.text(), claimed)), "")
-    if not headline and claimed and KEYWORDS.search(claimed):
-        # Some city CMS use an h2 for the main article headline.
-        headline = next((el.text() for el in main.walk({"h2"}) if same_title(el.text(), claimed)), "")
+    candidates = list(dict.fromkeys(el.text() for el in main.walk({"h1", "h2", "h3"})))
+    headline = next((text for text in candidates if same_title(text, claimed)), "")
+    if not headline and not claimed:
+        headline = next((text for text in candidates if KEYWORDS.search(text)
+                         and re.search(r"フェア|フェスタ|出初|シンポ|訓練|講座|研修|ワークショップ|防災のつどい|開催|イベント", text)
+                         and not re.search(r"募集|の様子|展示様子|同時開催|報告|昨年|過去|一覧|受付のみ", text)), "")
+    if not headline:
+        outside = [el.text() for el in doc.walk({"h1"})]
+        headline = next((text for text in outside if KEYWORDS.search(text) and
+                         (same_title(text, claimed) or not claimed) and not EVENT_STOP.search(text)), "")
+    if not headline:
+        # A few official CMS render the headline only in the document title or breadcrumb.
+        heads = [el.text().split("｜")[0].split("|")[0].removesuffix(" - 松原市").strip()
+                 for el in doc.walk({"title"})]
+        headline = next((text for text in heads if KEYWORDS.search(text) and
+                         (same_title(text, claimed) or not claimed)), "")
     if not headline or not KEYWORDS.search(headline) or EVENT_STOP.search(headline):
         return "", []
+    rows = list(main.text_blocks())
+    anchor = next((i for i, (tag, text) in enumerate(rows) if tag in {"h1", "h2", "h3"} and text == headline), 0)
+    if not claimed and "お台場" in headline:
+        anchor = 0
     blocks = []
-    active = False
-    for tag, text in main.text_blocks():
-        if tag in {"h1", "h2"} and text == headline:
-            active = True
-        if not active:
+    date_started = False
+    for tag, text in rows[anchor:anchor + 260]:
+        if tag.startswith("h") and CONTACT.search(text) and date_started:
+            break
+        if CONTACT.search(text) or re.search(r"掲載日|更新日|公開日|資料提供日|最終更新|申込締切", text):
             continue
-        if tag.startswith("h") and CONTACT.search(text):
-            break
+        date_started |= bool(DATE_HEADER.search(text))
         blocks.append((tag, text))
-        if len(blocks) == 140:
-            break
     return headline, blocks
 
 
@@ -199,9 +235,98 @@ def comparable_venue(value):
     return re.sub(r"(?:駐車場(?:地域|エリア)?|会場周辺)$", "", value)
 
 
-def confirm(lead, prior, today, end):
+def map_coordinates(doc, base, venue):
+    main = next(doc.walk({"main"}), doc)
+    matches = set()
+    for label, url in links(main, base):
+        parts = urlsplit(url)
+        if parts.hostname not in {"maps.google.com", "maps.google.co.jp", "www.google.com"}:
+            continue
+        if comparable_venue(venue) not in comparable_venue(label) and not re.search(r"(?:地図を見る|地図を表示|地図で見る)$", label):
+            continue
+        values = parse_qs(parts.query)
+        raw = values.get("q", values.get("ll", [""]))[0]
+        match = re.fullmatch(r"(-?\d{1,3}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})", raw)
+        if match:
+            pair = tuple(round(float(n), 5) for n in match.groups())
+            if coordinates(*pair):
+                matches.add(pair)
+    return next(iter(matches)) if len(matches) == 1 else (None, None)
+
+
+def geocoded_venue(blocks, name, pref, town):
+    endpoint = "https://msearch.gsi.go.jp/address-search/AddressSearch"
+    municipality_name = re.match(r"[^市]+市", town)
+    municipality_name = municipality_name.group() if municipality_name else town
+    if not municipality_name or municipality_name == "市区町村は公式案内":
+        return None, None
+    for text in venue_strings(blocks):
+        if comparable_venue(name) not in comparable_venue(text):
+            continue
+        variants = re.findall(r"\(([^()]+)\)", norm(text))
+        for value in variants:
+            address = value.removeprefix(pref)
+            if (not address.startswith(municipality_name) or not re.fullmatch(r"[一-龯ぁ-ヶ々0-9ー−-]{5,65}", address)
+                    or not re.search(r"(?:[0-9]+-[0-9]+|[0-9]+番|[0-9]+$)", address)
+                    or re.search(r"お問い合わせ|自宅|個人宅|消防署内", address)):
+                continue
+            try:
+                payload, _, _ = fetch(endpoint + "?" + urlencode({"q": pref + address}), government, query=True, limit=60_000)
+                candidates = json.loads(payload)
+                for item in candidates:
+                    label = norm(item["properties"]["title"])
+                    whole = item["geometry"]["coordinates"]
+                    if (label.startswith(pref + municipality_name) and re.search(r"[0-9]+番", label)
+                            and len(whole) == 2 and coordinates(whole[1], whole[0])):
+                        return round(whole[1], 5), round(whole[0], 5)
+            except (CollectionError, KeyError, ValueError, TypeError):
+                continue
+            return None, None
+    return None, None
+
+
+REGIONAL_LIST = "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html"
+
+
+def regional_calendar(today, end):
+    doc, final = page(REGIONAL_LIST, government)
+    year_header = next((el.text() for el in doc.walk({"h2", "h3"}) if re.search(r"令和[0-9]+年消防出初式日程", el.text())), "")
+    if not year_header:
+        raise CollectionError("unrecognized regional schedule")
+    result = []
+    for row in doc.walk({"tr"}):
+        cells = [el.text() for el in row.children if getattr(el, "tag", None) in {"td", "th"}]
+        if len(cells) < 4:
+            continue
+        town, datetime_label, time, venue = cells[:4]
+        if not re.fullmatch(r"[一-龯ぁ-ヶ々]{1,16}市", town):
+            continue
+        day = dates(re.search(r"令和[0-9]+年", year_header).group() + datetime_label, today)
+        if not overlaps(day, today, end):
+            continue
+        status = event_status(town, [("p", datetime_label), ("p", venue)])
+        venue = clean_text(re.split(r"[(（※]", venue, maxsplit=1)[0], 100)
+        if not venue or PRIVATE_TEXT.search(venue):
+            continue
+        time = time_from([("p", "開催日時:" + time)])
+        result.append({
+            "id": "regional-" + hashlib.sha256((final + town).encode()).hexdigest()[:16],
+            "title": town + "消防出初式", "municipality": town, "prefecture": "千葉県",
+            "venue": venue, "time": time, "lat": None, "lng": None, "status": status,
+            "sessions": [{"start": start.isoformat(), "end": finish.isoformat()} for start, finish in day],
+            "details": NOTE, "activities": [], "official": final, "verifiedOn": today.isoformat(),
+        })
+    return result
+
+
+def active_sessions(sessions, today):
+    return [{"start": max(iso_day(session["start"]), today).isoformat(), "end": session["end"]}
+            for session in sessions if iso_day(session["end"]) >= today]
+
+
+def confirm(lead, prior, today, end, since=None):
     hint = min((start for start, _ in lead.sessions), key=lambda day: abs((day - today).days), default=today)
-    doc, final = page(lead.url, government)
+    doc, final = page(lead.url, government, since=since)
     title, blocks = official_content(doc, lead.title)
     if not title:
         return None
@@ -216,17 +341,23 @@ def confirm(lead, prior, today, end):
     if status in {"cancelled", "postponed"} and not prior and not found_sessions(blocks, hint, today, end):
         return None
     sessions = found_sessions(blocks, hint, today, end)
+    if not sessions and lead.source == "organizerNotices" and "出初式2027" in title:
+        # The organizer's hero text places this year's date directly alongside
+        # the event title, on the same block as the written venue.
+        fallback = {(a, b) for _, text in blocks if title_key(title) in title_key(text) and "会場:" in text
+                    for a, b in dates(text, hint, allow_partial=False) if today <= a <= b <= end}
+        sessions = tuple(sorted(fallback))
     if not sessions and prior and status in {"cancelled", "postponed"}:
         sessions = lead.sessions
     if not sessions:
         return None
-    if not any(a <= d and c <= b for a, b in sessions for c, d in lead.sessions):
+    if lead.sessions and not any(a <= d and c <= b for a, b in sessions for c, d in lead.sessions):
         if latest_status not in {"changed", "postponed"}:
             return None
     host = urlsplit(final).hostname
     pref = region("", host) or lead.prefecture
     venue = venue_from(blocks)
-    if not pref or (not venue and not prior):
+    if not pref:
         return None
     town = lead.municipality or municipality(venue, pref)
     town = town if town and clean_text(town, 50) else "市区町村は公式案内"
@@ -235,6 +366,8 @@ def confirm(lead, prior, today, end):
         if not venue:
             venue = prior["venue"]
     if not venue:
+        # Keep the event discoverable when its official notice confirms the event
+        # but only the flyer or linked venue page provides a reliable public venue.
         venue = LOCATION_UNKNOWN
     lat = lng = None
     if prior and coordinates(prior["lat"], prior["lng"]) and (
@@ -242,8 +375,12 @@ def confirm(lead, prior, today, end):
             status in {"cancelled", "postponed"}):
         lat, lng = prior["lat"], prior["lng"]
         venue = prior["venue"]
-    elif lead.venue and norm(venue) == norm(lead.venue) and coordinates(lead.lat, lead.lng):
+    elif lead.venue and comparable_venue(venue) == comparable_venue(lead.venue) and coordinates(lead.lat, lead.lng):
         lat, lng = round(lead.lat, 5), round(lead.lng, 5)
+    elif venue != LOCATION_UNKNOWN:
+        lat, lng = map_coordinates(doc, final, venue)
+        if lat is None:
+            lat, lng = geocoded_venue(blocks, venue, pref, town)
     display_title = prior["title"] if prior else clean_text(title, 140)
     if not display_title or PRIVATE_TEXT.search(display_title):
         return None
@@ -254,7 +391,7 @@ def confirm(lead, prior, today, end):
     if time == "開催時間は主催者案内へ" and prior and status == prior["status"] and sessions == lead.sessions:
         time = prior["time"]
     details = prior["details"] if prior and status == prior["status"] == "scheduled" and prior["details"] != STALE_NOTE else NOTE
-    if not prior and lat is not None and lead.attribution:
+    if lat is not None and lead.attribution and coordinates(lead.lat, lead.lng):
         details = NOTE + " 座標出典 " + lead.attribution
     return {
         "id": prior["id"] if prior else "event-" + hashlib.sha256(final.encode()).hexdigest()[:16],
@@ -271,55 +408,68 @@ def organizer_lead(event):
                 event["municipality"], event["venue"], event["lat"], event["lng"])
 
 
-def collect(previous, now):
+def collect(previous, now, *, full=False):
     today = now.date()
     end = today + timedelta(days=WINDOW)
-    oldest = today - timedelta(days=RETENTION)
     checked_on = today.isoformat()
     if iso_day(previous["checkedOn"]) > today:
         raise CollectionError("previous snapshot is newer")
     tasks = {}
+    since = datetime.fromisoformat(previous["generatedAt"]) if not full and previous["version"] == 2 else None
     with ThreadPoolExecutor(max_workers=4) as pool:
-        jobs = [pool.submit(function, today, end) for function in (catalog, kawasaki, team, bosai)]
+        jobs = [pool.submit(catalog, today, end, since)]
+        jobs += [pool.submit(function, today, end) for function in (kawasaki, team, bosai)]
         data_catalog, data_kawasaki, data_team, data_bosai = [job.result() for job in jobs]
     data_catalog.checked += data_kawasaki.checked
     data_catalog.failures += data_kawasaki.failures
     data_catalog.leads.extend(data_kawasaki.leads)
-    sources = {"municipalOpenData": data_catalog, "teamBousai": data_team, "bosaiPlus": data_bosai}
+    sources = {"municipalOpenData": data_catalog, "teamBousai": data_team, "bosaiPlus": data_bosai,
+               "organizerNotices": organizer_notices()}
     seen_sources = {}
     for event in previous["events"]:
+        if event["official"] == REGIONAL_LIST:
+            continue
         lead = organizer_lead(event)
-        if overlaps(lead.sessions, oldest, end):
-            tasks[lead.url] = (lead, event)
+        if overlaps(lead.sessions, today, end):
+            tasks[lead.url] = (lead, {**event, "sessions": active_sessions(event["sessions"], today)})
     for source, result in sources.items():
         for lead in result.leads:
             seen_sources.setdefault(lead.url, set()).add(source)
             if lead.url not in tasks:
                 tasks[lead.url] = (lead, None)
-            elif tasks[lead.url][1] and lead.source == "municipalOpenData" and coordinates(lead.lat, lead.lng):
+            else:
                 existing, prior = tasks[lead.url]
-                tasks[lead.url] = (replace(existing, lat=lead.lat, lng=lead.lng, attribution=lead.attribution), prior)
+                if lead.source == "municipalOpenData" and coordinates(lead.lat, lead.lng):
+                    existing = replace(existing, venue=lead.venue, lat=lead.lat, lng=lead.lng, attribution=lead.attribution)
+                if not existing.prefecture and lead.prefecture:
+                    existing = replace(existing, prefecture=lead.prefecture)
+                if not existing.municipality and lead.municipality:
+                    existing = replace(existing, municipality=lead.municipality)
+                tasks[lead.url] = (existing, prior)
 
     def review(item):
         lead, prior = item
-        if prior and max(b for _, b in lead.sessions) < today:
-            return {**prior, "verifiedOn": prior.get("verifiedOn", previous["checkedOn"])}, False
+        conditional = since if prior and prior.get("verifiedOn") == previous["checkedOn"] and prior["details"] != STALE_NOTE else None
         try:
-            event = confirm(lead, prior, today, end)
+            event = confirm(lead, prior, today, end, conditional)
             if event:
                 return event, True
+        except NotModified:
+            return prior, True
         except (CollectionError, ValueError, TypeError, RecursionError):
             pass
         if prior:
             return {**prior, "verifiedOn": prior.get("verifiedOn", previous["checkedOn"]), "details": STALE_NOTE}, False
         return None, False
 
-    if not any(result.checked for result in sources.values()):
+    if not any(result.checked for name, result in sources.items() if name != "organizerNotices"):
         raise CollectionError("all discovery sources unavailable")
     reviewed = {}
     accepted = {source: set() for source in sources}
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        batch = list(tasks.items())[:MAX_OFFICIAL]
+    if len(tasks) > MAX_OFFICIAL:
+        raise CollectionError("source review exceeds the supported collection size")
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        batch = list(tasks.items())
         for (url, _), (event, confirmed) in zip(batch, pool.map(review, (item for _, item in batch))):
             if not event:
                 continue
@@ -329,31 +479,62 @@ def collect(previous, now):
             if confirmed:
                 for source in seen_sources.get(url, ()):
                     accepted[source].add(event["official"])
-    # An oversized discovery run must still carry forward all previously published rows.
-    for _, (_, prior) in list(tasks.items())[MAX_OFFICIAL:]:
-        if prior:
-            reviewed.setdefault(prior["official"], {**prior, "verifiedOn": prior.get("verifiedOn", previous["checkedOn"]), "details": STALE_NOTE})
-    if not reviewed and previous["events"] and tasks:
+    if not reviewed and any(active_sessions(event["sessions"], today) for event in previous["events"]):
         raise CollectionError("unexpected empty collection")
-    events = sorted(reviewed.values(), key=lambda event: (event["sessions"][0]["start"], event["id"]))
-    events = events[:MAX_EVENTS]
+    try:
+        regional_events = regional_calendar(today, end)
+        sources["organizerNotices"].checked += 1
+        regional_count = len(regional_events)
+    except CollectionError:
+        regional_count = 0
+        sources["organizerNotices"].failures += 1
+        regional_events = [{**event, "sessions": sessions, "details": STALE_NOTE} for event in previous["events"]
+                           if event["official"] == REGIONAL_LIST and (sessions := active_sessions(event["sessions"], today))]
+    events_by_fact = {}
+    for event in (*reviewed.values(), *regional_events):
+        event_key = title_key(event["title"])
+        if re.search(r"出初(?:観閲)?式", event_key):
+            name = event["municipality"]
+            event_key = (name if name and name in event_key else event_key.split("出初", 1)[0]) + "出初"
+        key = (event["prefecture"], event_key, event["sessions"][0]["start"])
+        current = events_by_fact.get(key)
+        if current is None or (current["lat"] is None and event["lat"] is not None):
+            events_by_fact[key] = event
+    events = sorted(events_by_fact.values(), key=lambda event: (event["sessions"][0]["start"], event["id"]))
+    if len(events) > MAX_EVENTS:
+        raise CollectionError("event listing exceeds supported size")
     published_urls = {event["official"] for event in events}
+    regional_published = sum(event["official"] == REGIONAL_LIST for event in events) if regional_count else 0
     metrics = {}
     for source, result in sources.items():
         metrics[source] = {
             "state": result.state,
             "checked": result.checked,
-            "candidates": len({lead.url for lead in result.leads}),
-            "accepted": len(accepted[source] & published_urls),
+            "candidates": len({lead.url for lead in result.leads}) + (regional_count if source == "organizerNotices" else 0),
+            "accepted": len(accepted[source] & published_urls) + (regional_published if source == "organizerNotices" else 0),
         }
     return {"version": 2, "checkedOn": checked_on, "generatedAt": now.isoformat(timespec="seconds"),
             "sources": metrics, "events": events}
+
+
+def event_delta(old, new):
+    def snapshot(data):
+        return {event["id"]: {key: value for key, value in event.items() if key != "verifiedOn"}
+                for event in data["events"]}
+    before, after = snapshot(old), snapshot(new)
+    return (
+        len(after.keys() - before.keys()),
+        sum(before[key] != after[key] for key in before.keys() & after.keys()),
+        len(before.keys() - after.keys()),
+    )
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--previous-file", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--full", action="store_true")
+    parser.add_argument("--changes-output", type=Path)
     args = parser.parse_args()
     try:
         root = Path(__file__).resolve().parents[1]
@@ -363,15 +544,24 @@ def main():
         if args.previous_file:
             old = args.previous_file.read_bytes()
         else:
-            old, final, _ = fetch(PREVIOUS, lambda host: host == "bousai-wx-lab.github.io", kinds={"application/json", "text/plain"}, limit=160_000)
+            old, final, _ = fetch(PREVIOUS, lambda host: host == "bousai-wx-lab.github.io", kinds={"application/json", "text/plain"}, limit=MAX_BYTES)
             if final != PREVIOUS:
                 raise CollectionError("previous published URL changed")
         previous = validate_feed(old, initial=True)
-        data = collect(previous, datetime.now(JAPAN))
+        data = collect(previous, datetime.now(JAPAN), full=args.full)
+        added, changed, removed = event_delta(previous, data)
+        if args.changes_output:
+            changes_output = args.changes_output.resolve()
+            if changes_output.is_relative_to(root) or not changes_output.is_file():
+                raise CollectionError("unsafe workflow output")
+        should_publish = args.full or bool(added or changed or removed)
         payload = (json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
         validate_feed(payload)
         output.write_bytes(payload)
-        print(f"EVENT_FEED_OK events={len(data['events'])} collected={data['checkedOn']}")
+        if args.changes_output:
+            with changes_output.open("a", encoding="utf-8") as handle:
+                handle.write("publish=" + ("true" if should_publish else "false") + "\n")
+        print(f"EVENT_FEED_OK events={len(data['events'])} collected={data['checkedOn']} added={added} changed={changed} removed={removed}")
         for key, source in data["sources"].items():
             print(f"{key} {source['state']} checked={source['checked']} candidates={source['candidates']} accepted={source['accepted']}")
     except (OSError, ValueError, CollectionError, KeyError, TypeError, RecursionError):

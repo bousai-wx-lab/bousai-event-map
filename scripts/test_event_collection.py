@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 from collect_events import (
-    activities_for, comparable_venue, event_status, found_sessions, official_content, venue_from,
+    active_sessions, activities_for, comparable_venue, event_delta, event_status, found_sessions, official_content, venue_from,
 )
 from event_feed import safe_url, validate_feed
 from event_sources import PageParser, dates, government
@@ -55,6 +55,18 @@ class EventCollectionTests(unittest.TestCase):
         for bad in (base + ".example/event.html", base + "/%2e%2e/event.html", base + ":8443/event.html",
                     base + "/wp-admin/event.html", "https://" + "127.0.0.1/event.html"):
             self.assertFalse(safe_url(bad, government))
+
+    def test_daily_updates_expire_old_sessions_and_ignore_check_only_changes(self):
+        sessions = [{"start": "2026-12-02", "end": "2026-12-03"},
+                    {"start": "2026-12-03", "end": "2026-12-04"},
+                    {"start": "2026-12-06", "end": "2026-12-06"}]
+        self.assertEqual(active_sessions(sessions, TODAY),
+                         [{"start": "2026-12-04", "end": "2026-12-04"}, sessions[2]])
+        a = {"id": "a", "status": "scheduled", "verifiedOn": "2026-12-04"}
+        b = {"id": "b", "status": "cancelled", "verifiedOn": "2026-12-04"}
+        self.assertEqual(event_delta({"events": [a]}, {"events": [{**a, "verifiedOn": "2026-12-05"}]}), (0, 0, 0))
+        self.assertEqual(event_delta({"events": [a]}, {"events": [{**a, "status": "cancelled"}, b]}), (1, 1, 0))
+        self.assertEqual(event_delta({"events": [a, b]}, {"events": [b]}), (0, 0, 1))
 
     def test_dynamic_feed_rejects_hidden_fields_and_personal_data(self):
         seed = Path(__file__).resolve().parents[1] / "data" / "events.json"
