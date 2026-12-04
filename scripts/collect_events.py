@@ -560,17 +560,7 @@ def collect(previous, now, *, full=False):
     sources["organizerNotices"].failures += pdf_failures
     pdf_verified = sum(event["details"] != STALE_NOTE for event in pdf_events)
     regional_count += pdf_verified
-    events_by_fact = {}
-    for event in (*reviewed.values(), *regional_events, *pdf_events):
-        event_key = title_key(event["title"])
-        if re.search(r"出初(?:観閲)?式", event_key):
-            name = event["municipality"]
-            event_key = (name if name and name in event_key else event_key.split("出初", 1)[0]) + "出初"
-        key = (event["prefecture"], event_key, event["sessions"][0]["start"])
-        current = events_by_fact.get(key)
-        if current is None or (current["lat"] is None and event["lat"] is not None):
-            events_by_fact[key] = event
-    events = sorted(events_by_fact.values(), key=lambda event: (event["sessions"][0]["start"], event["id"]))
+    events = deduplicate((*reviewed.values(), *regional_events, *pdf_events))
     if len(events) > MAX_EVENTS:
         raise CollectionError("event listing exceeds supported size")
     published_urls = {event["official"] for event in events}
@@ -586,6 +576,28 @@ def collect(previous, now, *, full=False):
         }
     return {"version": 2, "checkedOn": checked_on, "generatedAt": now.isoformat(timespec="seconds"),
             "sources": metrics, "events": events}
+
+
+def deduplicate(events):
+    by_fact = {}
+    for event in events:
+        key = title_key(event["title"])
+        if re.search(r"出初(?:観閲)?式", key):
+            name = event["municipality"]
+            prefix = name if name and name in key else key.split("出初", 1)[0]
+            key = re.sub(r"消防(?:局|本部)?$", "", prefix) + "出初"
+        fact = (event["prefecture"], key, event["sessions"][0]["start"])
+        current = by_fact.get(fact)
+        score = lambda row: (
+            row["status"] in {"cancelled", "postponed"},
+            row["details"] != STALE_NOTE,
+            row["venue"] != LOCATION_UNKNOWN,
+            row["lat"] is not None,
+            bool(row["activities"]),
+        )
+        if current is None or score(event) > score(current):
+            by_fact[fact] = event
+    return sorted(by_fact.values(), key=lambda event: (event["sessions"][0]["start"], event["id"]))
 
 
 def event_delta(old, new):

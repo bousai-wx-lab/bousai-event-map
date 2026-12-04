@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 from collect_events import (
-    active_sessions, activities_for, comparable_venue, event_delta, event_status, found_sessions, official_content, venue_from,
+    active_sessions, activities_for, comparable_venue, deduplicate, event_delta, event_status, found_sessions, official_content, venue_from,
 )
 from event_feed import safe_url, validate_feed
 from event_sources import PageParser, dates, government
@@ -67,6 +67,16 @@ class EventCollectionTests(unittest.TestCase):
         self.assertEqual(event_delta({"events": [a]}, {"events": [{**a, "verifiedOn": "2026-12-05"}]}), (0, 0, 0))
         self.assertEqual(event_delta({"events": [a]}, {"events": [{**a, "status": "cancelled"}, b]}), (1, 1, 0))
         self.assertEqual(event_delta({"events": [a, b]}, {"events": [b]}), (0, 0, 1))
+
+    def test_duplicate_city_and_fire_department_notices_preserve_confirmed_venue(self):
+        base = {"id": "city", "title": "令和9年福岡市消防出初式を開催します!", "municipality": "福岡市",
+                "prefecture": "福岡県", "sessions": [{"start": "2027-01-09"}],
+                "status": "scheduled", "details": "", "venue": "会場は主催者案内へ", "lat": None, "activities": []}
+        regional = {**base, "id": "schedule", "title": "福岡市消防出初式", "municipality": "福岡市博多区",
+                    "venue": "マリンメッセ福岡A館", "activities": ["vehicleRide"]}
+        self.assertEqual(deduplicate([base, regional]), [regional])
+        cancelled = {**base, "status": "cancelled"}
+        self.assertEqual(deduplicate([regional, cancelled]), [cancelled])
 
     def test_dynamic_feed_rejects_hidden_fields_and_personal_data(self):
         seed = Path(__file__).resolve().parents[1] / "data" / "events.json"

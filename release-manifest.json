@@ -67,10 +67,10 @@
       "sha256": "bef24e1dac5b6900e2ec7bec306a86375ae289dfd106a444891cfc11de011125"
     },
     {
-      "bytes": 35865,
+      "bytes": 36161,
       "mime_type": "text/x-python",
       "path": "scripts/collect_events.py",
-      "sha256": "de1e82e96f64f8d2f0cc98eb3732108abc61a6e077dcfff20e63e414b42a74f8"
+      "sha256": "7008e90732f012a24b799567f7dbb802a4fc5088dd1e322c8d3c74ce579fa3b4"
     },
     {
       "bytes": 10272,
@@ -91,10 +91,10 @@
       "sha256": "32f3cf1551b433b1a7323e79479479575e979cea1a278ca787a99d22cef03a06"
     },
     {
-      "bytes": 5281,
+      "bytes": 6122,
       "mime_type": "text/x-python",
       "path": "scripts/test_event_collection.py",
-      "sha256": "c17e08ee2c2d3278f03ff501044966d656068834df644a637d9da3aa91d81560"
+      "sha256": "4a66e9b717a81d88c499ff5753a99306eda0bea7647faff419bfd0ab5e0ff995"
     },
     {
       "bytes": 4878,
@@ -139,7 +139,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-04T00:40:32+00:00",
+  "generated_at_utc": "2026-12-04T00:47:58+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }
