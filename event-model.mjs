@@ -76,10 +76,9 @@ export function matchText(value, query) {
 
 export function areaKeys(event) {
   const { prefecture, municipality } = event;
-  const city = municipality.match(/^(.+?市).+区$/)?.[1];
-  const keys = [prefecture, prefecture + "/" + municipality];
-  if (city) keys.push(prefecture + "/" + city);
-  return keys;
+  if (municipality === "市区町村は公式案内") return [prefecture];
+  const city = municipality.match(/^(.+市).+区$/)?.[1] || municipality;
+  return [prefecture, prefecture + "/" + city];
 }
 
 function matchesDates(event, bounds) {

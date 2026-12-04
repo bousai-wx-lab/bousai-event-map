@@ -60,11 +60,14 @@ function checkOption(name, value, title) {
 function populateFilters() {
   const prefectures = new Map();
   for (const event of events) {
-    const cities = prefectures.get(event.prefecture) || new Set();
-    if (event.municipality !== "市区町村は公式案内") {
-      for (const key of areaKeys(event).slice(1)) cities.add(key.split("/")[1]);
-    }
-    prefectures.set(event.prefecture, cities);
+    const [pref, key] = areaKeys(event);
+    const cities = prefectures.get(pref) || new Map();
+    prefectures.set(pref, cities);
+    if (!key) continue;
+    const city = key.split("/")[1];
+    const names = cities.get(city) || new Set([city]);
+    names.add(event.municipality);
+    cities.set(city, names);
   }
   for (const pref of prefectureOrder.filter(key => prefectures.has(key))) {
     const group = node("details", "area-group");
@@ -73,8 +76,8 @@ function populateFilters() {
     heading.append(count);
     const options = node("div", "area-cities");
     options.append(checkOption("area", pref, pref + "全域"));
-    const cities = [...prefectures.get(pref)].sort((a, b) => a.localeCompare(b, "ja"));
-    for (const city of cities) options.append(checkOption("area", pref + "/" + city, city));
+    const cities = [...prefectures.get(pref)].sort(([a], [b]) => a.localeCompare(b, "ja"));
+    for (const [city] of cities) options.append(checkOption("area", pref + "/" + city, city));
     group.append(heading, options);
     areaGroups.push({ pref, cities, group, count });
     get("area-options").append(group);
@@ -90,13 +93,15 @@ function findArea() {
   let matches = 0;
   for (const { pref, cities, group } of areaGroups) {
     const whole = matchText(pref, query);
-    const matching = cities.filter(city => matchText(pref + city, query));
-    const visible = whole || matching.length > 0;
-    group.hidden = !visible;
-    group.open = query ? visible : cities.some(city => facets.area.get(pref + "/" + city).input.checked);
-    for (const city of cities) {
-      facets.area.get(pref + "/" + city).label.hidden = !whole && !matching.includes(city);
+    let cityMatches = false;
+    for (const [city, names] of cities) {
+      const matchesQuery = [...names].some(name => matchText(pref + name, query));
+      cityMatches ||= matchesQuery;
+      facets.area.get(pref + "/" + city).label.hidden = !whole && !matchesQuery;
     }
+    const visible = whole || cityMatches;
+    group.hidden = !visible;
+    group.open = query ? visible : cities.some(([city]) => facets.area.get(pref + "/" + city).input.checked);
     matches += Number(visible);
   }
   get("area-empty").hidden = matches > 0;
@@ -501,13 +506,6 @@ function installControls() {
     const [pref, city] = target.value.split("/");
     if (target.checked && city) {
       facets.area.get(pref).input.checked = false;
-      const parent = city.match(/^(.+?市).+区$/)?.[1];
-      if (parent) facets.area.get(pref + "/" + parent).input.checked = false;
-      if (city.endsWith("市")) {
-        for (const [key, { input }] of facets.area) {
-          if (key.startsWith(target.value) && key.endsWith("区")) input.checked = false;
-        }
-      }
     } else if (target.checked) {
       for (const [key, { input }] of facets.area) if (key.startsWith(pref + "/")) input.checked = false;
     }

@@ -28,14 +28,29 @@ test("inclusive dates, multi-region OR and any selected activity", () => {
   assert.equal(filterEvents(events, dateBounds("upcoming", {}, "2027-01-01")).length, 2);
 });
 
-test("date shortcuts and city-wide selection include the expected dates and wards", () => {
+test("date shortcuts include the expected dates", () => {
   const saturday = { start: "2027-01-02", end: "2027-01-03" };
   assert.deepEqual(dateBounds("weekend", {}, "2026-12-31"), saturday);
   assert.deepEqual(dateBounds("weekend", {}, "2027-01-02"), saturday);
   assert.deepEqual(dateBounds("weekend", {}, "2027-01-03"), { start: "2027-01-03", end: "2027-01-03" });
   assert.deepEqual(dateBounds("thisMonth", {}, "2026-12-04"), { start: "2026-12-04", end: "2026-12-31" });
-  assert.deepEqual(areaKeys({ prefecture: "神奈川県", municipality: "横浜市神奈川区" }), ["神奈川県", "神奈川県/横浜市神奈川区", "神奈川県/横浜市"]);
   assert.equal(matchText("横浜市 防災 ABC", "横浜 ＡＢＣ"), true);
+});
+
+test("area selection rolls city wards up to their city and keeps Tokyo wards selectable", () => {
+  const session = [{ start: "2026-12-05", end: "2026-12-05" }];
+  const municipalEvents = [
+    { prefecture: "千葉県", municipality: "千葉市中央区", sessions: session },
+    { prefecture: "千葉県", municipality: "千葉市若葉区", sessions: session },
+    { prefecture: "千葉県", municipality: "船橋市", sessions: session },
+    { prefecture: "東京都", municipality: "中央区", sessions: session },
+  ];
+  assert.deepEqual(areaKeys(municipalEvents[0]), ["千葉県", "千葉県/千葉市"]);
+  assert.deepEqual(areaKeys(municipalEvents[3]), ["東京都", "東京都/中央区"]);
+  assert.deepEqual(areaKeys({ prefecture: "千葉県", municipality: "市区町村は公式案内" }), ["千葉県"]);
+  const bounds = dateBounds("day", { day: "2026-12-05" });
+  assert.deepEqual(filterEvents(municipalEvents, bounds, new Set(["千葉県/千葉市"])), municipalEvents.slice(0, 2));
+  assert.deepEqual(filterEvents(municipalEvents, bounds, new Set(["千葉県/千葉市", "千葉県/船橋市"])), municipalEvents.slice(0, 3));
 });
 
 test("calendar clips to the selected window and respects gaps in nonconsecutive dates", () => {
