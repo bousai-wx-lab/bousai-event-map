@@ -96,6 +96,7 @@ def release_mime(path: str) -> str:
         ".json": "application/json",
         ".md": "text/markdown",
         ".mjs": "text/javascript",
+        ".png": "image/png",
         ".py": "text/x-python",
         ".svg": "image/svg+xml",
         ".txt": "text/plain",

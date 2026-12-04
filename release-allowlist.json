@@ -6,6 +6,7 @@
     "404.html",
     "README.md",
     "app.mjs",
+    "assets/bousai-mikke-header_2048x74_r01.png",
     "data/events.json",
     "event-model.mjs",
     "icon.svg",
@@ -120,7 +121,18 @@
       ]
     }
   },
-  "allowed_binary_assets": [],
+  "allowed_binary_assets": [
+    {
+      "path": "assets/bousai-mikke-header_2048x74_r01.png",
+      "mime_type": "image/png",
+      "bytes": 42440,
+      "sha256": "91451e598a11e2b3181ee309097d49a6d4724328269f0de1a862a91b6da83074",
+      "width": 2048,
+      "height": 74,
+      "bit_depth": 8,
+      "color_type": 2
+    }
+  ],
   "allowed_historical_binary_assets": [],
   "allowed_git_identities": [
     {

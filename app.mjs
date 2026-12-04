@@ -329,7 +329,7 @@ function renderList(results) {
     item.dataset.id = event.id;
     item.classList.toggle("selected", state.selectedId === event.id);
     const date = node("div", "event-date");
-    date.append(node("span", "", sessionDates(event)));
+    date.append(node("span", "event-session-dates", sessionDates(event)));
     if (statusLabels[event.status]) {
       date.append(eventStatus(event));
     }

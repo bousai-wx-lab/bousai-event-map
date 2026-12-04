@@ -19,10 +19,16 @@
       "sha256": "dd7da54ffbfa75990a565ac5c64c882b1e5a2ed04550eb2ba141899ac0cf0416"
     },
     {
-      "bytes": 28585,
+      "bytes": 28604,
       "mime_type": "text/javascript",
       "path": "app.mjs",
-      "sha256": "fb5104639708b303915557fbebee979844ac55a9daf1573d52094a645e100fba"
+      "sha256": "345685b58286b96b94a88f2494da3c8311549ee6a90fb888d38969cf2dd0b58e"
+    },
+    {
+      "bytes": 42440,
+      "mime_type": "image/png",
+      "path": "assets/bousai-mikke-header_2048x74_r01.png",
+      "sha256": "91451e598a11e2b3181ee309097d49a6d4724328269f0de1a862a91b6da83074"
     },
     {
       "bytes": 4822,
@@ -49,10 +55,10 @@
       "sha256": "5a9e1b5f713d4ae96fd22334a51321a8c1e35ded362a7e07ff3b7884896fb730"
     },
     {
-      "bytes": 4261,
+      "bytes": 4609,
       "mime_type": "application/json",
       "path": "release-allowlist.json",
-      "sha256": "cfff6136f7a832e145b5f46f551520e301f85fae527dc947e656fb09d2854329"
+      "sha256": "d160b1ff4efdc104d2e020acadec1936f8a6a283b98656268c954c020178b463"
     },
     {
       "bytes": 6111,
@@ -91,10 +97,10 @@
       "sha256": "6cdce29a7777420bbb80c4d0a99271e32daba090b5e477df2a9428ca42505574"
     },
     {
-      "bytes": 28703,
+      "bytes": 28732,
       "mime_type": "text/x-python",
       "path": "scripts/privacy_gate.py",
-      "sha256": "32f3cf1551b433b1a7323e79479479575e979cea1a278ca787a99d22cef03a06"
+      "sha256": "05cf2b7e6fe2a6faf34e376b076770eb9f91e6158dd4c67d422be5c03148690a"
     },
     {
       "bytes": 92,
@@ -133,10 +139,10 @@
       "sha256": "a99ee2a97a62ee1b7e100425081e9366fe15d610b2e4621c1ac49713387dbb66"
     },
     {
-      "bytes": 17275,
+      "bytes": 19176,
       "mime_type": "text/css",
       "path": "site.css",
-      "sha256": "46eb292357644446eba11329020cb266d252da5acb3ca4560faf6921f9b31928"
+      "sha256": "7f717c9e733b7de6b6552f6055369923e36e2db5c5a9ffac3360226460467ebe"
     },
     {
       "bytes": 5689,
@@ -163,7 +169,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-04T06:17:16+00:00",
+  "generated_at_utc": "2026-12-04T11:01:53+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }
