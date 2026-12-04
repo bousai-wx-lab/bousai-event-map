@@ -12,6 +12,11 @@ const statusLabels = { changed: "変更あり", cancelled: "中止", postponed: 
 const changeDateLabels = { announced: "発表", changed: "変更日", updated: "資料更新", confirmed: "確認" };
 let openChangeDetails;
 const checkOfficialNote = "参加条件や開催直前の変更は、主催者の案内をご確認ください。";
+const generalEventNotes = [
+  checkOfficialNote,
+  "雨天時の会場や観覧条件は公式日程表をご確認ください。",
+  "今回の更新では、主催者の最新告知を再確認できませんでした。",
+];
 const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
 const japanBounds = [[24.01, 122.94], [45.55, 145.88]];
 const openingMap = { center: [38.455, 136.642], zoom: 6, width: 1078, height: 775 };
@@ -48,6 +53,13 @@ function officialLink(event) {
   return link;
 }
 
+function fullDate(value) {
+  const [year, month, day] = value.split("-");
+  const date = node("time", "", year + "年" + Number(month) + "月" + Number(day) + "日");
+  date.dateTime = value;
+  return date;
+}
+
 function eventStatus(event, idPrefix = "") {
   const label = statusLabels[event.status];
   if (event.status !== "changed" && !event.changes) {
@@ -70,8 +82,7 @@ function eventStatus(event, idPrefix = "") {
     const list = node("ul", "event-change-list");
     for (const change of event.changes) {
       const item = node("li");
-      const when = node("time", "", change.on.slice(0, 4) + "年" + Number(change.on.slice(5, 7)) + "月" + Number(change.on.slice(8)) + "日");
-      when.dateTime = change.on;
+      const when = fullDate(change.on);
       const heading = node("p", "event-change-date");
       heading.append(when, " " + changeDateLabels[change.dateBasis]);
       const source = officialLink({ ...event, official: change.source });
@@ -340,6 +351,12 @@ function mapEventButton(event) {
   return control;
 }
 
+function activityTags(event) {
+  const tags = node("ul", "tags");
+  event.activities.forEach(kind => tags.append(node("li", "", activities[kind])));
+  return tags;
+}
+
 function renderList(results) {
   const fragment = document.createDocumentFragment();
   for (const event of results) {
@@ -351,8 +368,6 @@ function renderList(results) {
     if (statusLabels[event.status]) {
       date.append(eventStatus(event));
     }
-    const tags = node("ul", "tags");
-    event.activities.forEach((kind) => tags.append(node("li", "", activities[kind])));
     const links = node("div", "event-links");
     links.append(officialLink(event));
     if (hasMapPosition(event)) {
@@ -365,7 +380,7 @@ function renderList(results) {
     }
     item.append(date, node("h3", "", event.title), node("p", "event-place", eventPlace(event)));
     if (event.time) item.append(node("p", "event-time", event.time));
-    if (event.activities.length) item.append(tags);
+    if (event.activities.length) item.append(activityTags(event));
     if (event.details && event.details !== checkOfficialNote) item.append(node("p", "event-note", event.details));
     item.append(links);
     fragment.append(item);
@@ -383,22 +398,58 @@ function renderResultTable() {
   const fragment = document.createDocumentFragment();
   for (const event of currentResults) {
     const row = node("tr");
+    row.setAttribute("role", "row");
     row.dataset.id = event.id;
     const schedule = node("td", "result-table-schedule");
-    schedule.append(node("strong", "", sessionDates(event)));
-    if (event.time) schedule.append(node("small", "", event.time));
+    schedule.setAttribute("role", "cell");
+    const dates = node("div", "result-table-dates");
+    for (const { start, end } of event.sessions) {
+      const date = node("div", "result-table-date");
+      date.append(fullDate(start));
+      if (end !== start) date.append("〜", fullDate(end));
+      dates.append(date);
+    }
+    schedule.append(dates);
+    if (event.time) {
+      const time = node("small", "result-table-time");
+      const value = event.time === "開催時間は主催者案内へ" ? "時間は公式案内へ" : event.time;
+      const parts = value.split(/\s*(?=[（(])/u);
+      parts.forEach(part => time.append(node("span", "", part)));
+      schedule.append(time);
+    }
     if (statusLabels[event.status]) schedule.append(eventStatus(event, "table-"));
 
     const title = node("th", "result-table-event");
     title.scope = "row";
+    title.setAttribute("role", "rowheader");
     title.append(node("strong", "", event.title));
-    title.append(node("small", "", eventPlace(event)));
-    if (event.activities.length) title.append(node("small", "", event.activities.map(kind => activities[kind]).join("・")));
+
+    const place = node("td", "result-table-place");
+    place.setAttribute("role", "cell");
+    const municipality = event.municipality === "市区町村は公式案内" ? "市区町村は公式案内へ" : event.municipality;
+    const region = node("strong", "result-table-region");
+    region.append(node("span", "", event.prefecture), " ", node("span", "", municipality));
+    const placeLabel = node("span", "result-table-mobile-label", "場所");
+    placeLabel.setAttribute("aria-hidden", "true");
+    place.append(placeLabel, region, node("small", "", event.venue));
+
+    const content = node("td", "result-table-content");
+    content.setAttribute("role", "cell");
+    const contentLabel = node("span", "result-table-mobile-label", "内容");
+    contentLabel.setAttribute("aria-hidden", "true");
+    content.append(contentLabel);
+    if (event.activities.length) content.append(activityTags(event));
+    const details = event.details && !generalEventNotes.some(note => event.details.startsWith(note));
+    if (details) content.append(node("small", "result-table-detail", event.details));
+    if (!event.activities.length && !details) content.append(node("small", "", "内容は公式案内へ"));
 
     const links = node("td", "result-table-links");
-    links.append(officialLink(event));
-    if (hasMapPosition(event)) links.append(mapEventButton(event));
-    row.append(schedule, title, links);
+    links.setAttribute("role", "cell");
+    const actions = node("div", "result-table-actions");
+    actions.append(officialLink(event));
+    if (hasMapPosition(event)) actions.append(mapEventButton(event));
+    links.append(actions);
+    row.append(schedule, title, place, content, links);
     fragment.append(row);
   }
   get("result-table-rows").replaceChildren(fragment);

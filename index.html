@@ -93,11 +93,24 @@
               <button id="close-result-table" type="button" aria-label="一覧を閉じる">閉じる</button>
             </header>
             <div id="result-table-scroll" class="result-table-scroll" role="region" aria-label="イベント一覧の表" tabindex="0">
-              <table id="result-table" aria-labelledby="result-table-heading">
-                <thead>
-                  <tr><th scope="col">開催日・時間</th><th scope="col">イベント・会場</th><th scope="col">案内</th></tr>
+              <table id="result-table" role="table" aria-labelledby="result-table-heading">
+                <colgroup>
+                  <col class="result-col-schedule">
+                  <col>
+                  <col class="result-col-place">
+                  <col class="result-col-content">
+                  <col class="result-col-links">
+                </colgroup>
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">開催日時</th>
+                    <th scope="col" role="columnheader">イベント名</th>
+                    <th scope="col" role="columnheader">場所</th>
+                    <th scope="col" role="columnheader">内容</th>
+                    <th scope="col" role="columnheader">案内</th>
+                  </tr>
                 </thead>
-                <tbody id="result-table-rows"></tbody>
+                <tbody id="result-table-rows" role="rowgroup"></tbody>
               </table>
               <p id="result-table-empty" hidden></p>
             </div>
