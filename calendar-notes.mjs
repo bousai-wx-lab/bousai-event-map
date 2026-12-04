@@ -1,5 +1,4 @@
 export const holidayCoverage = { first: "2026-01", last: "2027-12" };
-export const holidaySource = "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html";
 
 // Dates published by the Cabinet Office, including the statutory holidays
 // between holidays and the days observed in lieu of Sunday holidays.
@@ -41,22 +40,6 @@ const holidays = {
   "2027-11-23": "勤労感謝の日",
 };
 
-export const observances = {
-  "01-17": { name: "防災とボランティアの日", source: "https://www.bousai.go.jp/kyoiku/volunteer/detail_kakugi.html" },
-  "03-07": { name: "消防記念日", source: "https://www.fdma.go.jp/publication/hakusho/h23/4/cat2/2255.html" },
-  "06-01": { name: "気象記念日", source: "https://www.jma.go.jp/jma/press/2605/22c/151st_anniv.html" },
-  "08-01": { name: "水の日", source: "https://www.mlit.go.jp/mizukokudo/mizsei/tochimizushigen_mizsei_tk1_000009.html" },
-  "09-01": { name: "防災の日", source: "https://www.bousai.go.jp/kyoiku/week/bousaiweek.html" },
-  "09-09": { name: "救急の日", source: "https://www.fdma.go.jp/mission/enrichment/kyukyunohi/kyukyunohi001.html" },
-  "11-05": { name: "津波防災の日", source: "https://www.bousai.go.jp/jishin/tsunami/tsunamibousai/tsunamibousaiday.html" },
-  "11-09": { name: "119番の日", source: "https://www.fdma.go.jp/publication/hakusho/h23/4/cat2/2255.html" },
-  "12-05": { name: "国際ボランティア・デー", source: "https://www.un.org/observances/volunteer-day" },
-  "12-10": { name: "人権デー", source: "https://www.moj.go.jp/JINKEN/jinken03.html" },
-};
-
-export function calendarNotes(date) {
-  return {
-    holiday: holidays[date] || "",
-    observance: observances[date.slice(5)]?.name || "",
-  };
+export function calendarHoliday(date) {
+  return holidays[date] || "";
 }
