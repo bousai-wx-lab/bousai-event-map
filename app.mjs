@@ -193,65 +193,33 @@ function updateMapHint(hasEvents) {
 }
 
 let mappedEvents = [];
-let rendering = false;
 
 function showJapan() {
   if (!map || get("map-panel").hidden) return;
   map.fitBounds(japanBounds, { animate: false, padding: [24, 23], maxZoom: 6 });
 }
 
-function freeSpot(point, reserved) {
-  const clear = (spot) => reserved.every((other) => other.distanceTo(spot) >= 28);
-  if (clear(point)) return point;
-
-  for (let radius = 30; ; radius += 30) {
-    const count = Math.floor(2 * Math.PI * radius / 30);
-    for (let position = 0; position < count; position++) {
-      const angle = position * 2 * Math.PI / count;
-      const spot = point.add([Math.round(radius * Math.cos(angle)), Math.round(radius * Math.sin(angle))]);
-      if (clear(spot)) return spot;
-    }
-  }
-}
-
 function drawMarkers() {
-  if (!map || rendering || get("map-panel").hidden) return;
-  rendering = true;
-  try {
-    const openId = markerById.get(state.selectedId)?.isPopupOpen() ? state.selectedId : "";
-    markers.clearLayers();
-    markerById = new Map();
-    const points = mappedEvents.map((event) => map.project([event.lat, event.lng]));
-    const occupied = [];
-    mappedEvents.forEach((event, index) => {
-      const location = [event.lat, event.lng];
-      const point = points[index];
-      const spot = freeSpot(point, [...occupied, ...points.slice(index + 1)]);
-      occupied.push(spot);
-      const { x, y } = spot.subtract(point);
-      if (x || y) {
-        window.L.polyline([location, map.unproject(spot)], {
-          className: "event-pin-leader", color: "#145864", weight: 1.5, opacity: 0.9, interactive: false,
-        }).addTo(markers);
-      }
-      const icon = window.L.divIcon({
-        className: "event-pin", iconSize: [24, 24], iconAnchor: [12 - x, 12 - y],
-        popupAnchor: [x, y - 12], html: node("span", "", "•"),
-      });
-      const marker = window.L.marker(location, { icon, title: event.title, keyboard: true });
-      const popup = node("div");
-      popup.append(node("strong", "", event.title), node("p", "", sessionDates(event) + " " + event.venue), officialLink(event));
-      marker.bindPopup(popup, { maxWidth: 250 });
-      marker.on("popupopen", () => selectEvent(event.id));
-      markers.addLayer(marker);
-      marker.getElement()?.setAttribute("aria-label", event.title);
-      markerById.set(event.id, marker);
+  if (!map || get("map-panel").hidden) return;
+  const openId = markerById.get(state.selectedId)?.isPopupOpen() ? state.selectedId : "";
+  markers.clearLayers();
+  markerById.clear();
+  for (const event of mappedEvents) {
+    const icon = window.L.divIcon({
+      className: "event-pin", iconSize: [24, 24], iconAnchor: [0, 24],
+      popupAnchor: [12, -24], html: node("span", "", "•"),
     });
-    selectEvent(state.selectedId);
-    if (openId) markerById.get(openId)?.openPopup();
-  } finally {
-    rendering = false;
+    const marker = window.L.marker([event.lat, event.lng], { icon, title: event.title, keyboard: true });
+    const popup = node("div");
+    popup.append(node("strong", "", event.title), node("p", "", sessionDates(event) + " " + event.venue), officialLink(event));
+    marker.bindPopup(popup, { maxWidth: 250 });
+    marker.on("popupopen", () => selectEvent(event.id));
+    markers.addLayer(marker);
+    marker.getElement()?.setAttribute("aria-label", event.title);
+    markerById.set(event.id, marker);
   }
+  selectEvent(state.selectedId);
+  if (openId) markerById.get(openId)?.openPopup();
 }
 
 function renderMap(results, fit) {
@@ -289,7 +257,6 @@ function initMap() {
     tiles.addTo(map);
     markers = library.layerGroup().addTo(map);
     library.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
-    map.on("zoomend", drawMarkers);
     new ResizeObserver(() => {
       if (!get("map-panel").hidden) map?.invalidateSize({ pan: false });
     }).observe(get("map"));
