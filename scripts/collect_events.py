@@ -30,12 +30,12 @@ ACTIVITY_PATTERNS = {
     "drill": r"防災訓練|水防訓練|避難訓練|消防訓練|実動訓練|避難所開設訓練",
     "workshop": r"講演会|ワークショップ|シンポジウム|防災講座|防災研修|防災教室",
 }
-CONDITIONAL = re.compile(r"場合|可能性|次第|恐れ|おそれ|より、中止すること|前回|昨年|過去|参考|予備日")
+CONDITIONAL = re.compile(r"場合|可能性|次第|恐れ|おそれ|より、中止すること|前回|昨年|過去|参考|予備日|となりましたら|になりますと|雨天等?中止|荒天等?中止|中止の際")
 PROGRAM = re.compile(r"一部|プログラム|コーナー|体験|種目|展示|ブース|搭乗|乗車|試乗|試食|炊き出し")
 CANCELLATION = r"開催を中止|実施を中止|中止(?:となりました|します|しました|のお知らせ|について|決定)|[【\[(]中止[】\])]"
 POSTPONED = r"開催を延期|実施を延期|延期(?:となりました|します|しました|のお知らせ|について|決定)|[【\[(]延期[】\])]"
 CHANGED = r"(?:日程|開催日|会場|開催場所|開催時間|開始時間|プログラム|内容)\s*(?:を|の|に)?\s*変更|一部変更|変更のお知らせ"
-VENUE_KIND = re.compile(r"公園|広場|駐車場|会館|体育館|ホール|センター|学校|施設|庁舎|役所|役場|消防署|消防局|モール|交流館|市民館|公民館|競技場|図書館|会議室|駅|プラザ|緑地|展示場|ドーム|会議場|スタジアム|ユリックス|アリーナ|大学|ガーデン|保健所|エポックなかはら|小学校|中学校|岸壁|カピオ|フォーラム|運動場|ふ頭|ふれあい|ガレージ|公会堂|ターミナル|会場|神社|地区センター|防災館")
+VENUE_KIND = re.compile(r"パーク|訓練場|公園|広場|駐車場|会館|体育館|ホール|センター|学校|施設|庁舎|役所|役場|消防署|消防局|モール|交流館|市民館|公民館|競技場|図書館|会議室|駅|プラザ|緑地|展示場|ドーム|会議場|スタジアム|ユリックス|アリーナ|大学|ガーデン|保健所|エポックなかはら|小学校|中学校|岸壁|カピオ|フォーラム|運動場|ふ頭|ふれあい|ガレージ|公会堂|ターミナル|会場|神社|地区センター|防災館")
 CONTACT = re.compile(r"お問い合わせ|問い合わせ|問合せ|お問合せ|このページ|この記事|アンケート|ページトップ|関連リンク")
 PRIVATE_TEXT = re.compile(r"(?:氏|さん|さま|様)(?:[（(、,・\s]|$)|(?:氏名|講師|担当|連絡先|電話|FAX|自宅)\s*[:：]|(?:丁目|番地)|[0-9]+[-‐－][0-9]+[-‐－][0-9]+")
 EVENT_STOP = re.compile(r"開催しました|実施しました|開催結果|活動報告|開催報告|過去の|お知らせ一覧|イベント一覧|防災情報$")
@@ -105,39 +105,45 @@ def activities_for(title, blocks, status):
     return sorted(included - unavailable)
 
 
+def labeled_fields(text):
+    # City notices sometimes wrap numbered sections or several bullet labels
+    # in one paragraph. Keep the event date apart from press and signup dates.
+    parts = re.split(r"\s+(?=(?:[・●○■◆▪]\s*[^:： ]+\s*[:： ]|[0-9]+[.、]\s*(?:開催|実施|内容|取材|日時|場所)|(?:日時|月日|開催日時|会場|場所|開催場所|内容|申込|開場|受付)[:：]))", text)
+    for part in parts:
+        part = re.sub(r"^[・●○■◆▪]+\s*", "", part)
+        part = re.sub(r"^【([^】]+)】\s*", r"\1:", part)
+        part = re.sub(r"^\([0-9]+\)\s*", "", part)
+        yield part
+
+
 def find_section(blocks, header):
     found = []
     for index, (tag, text) in enumerate(blocks):
-        text = re.sub(r"^[・●○■◆▪]+\s*","", text)
-        text = re.sub(r"^【([^】]+)】\s*", r"\1:", text)
-        text = re.sub(r"^\([0-9]+\)\s*", "", text)
-        match = header.search(text)
-        if not match:
-            fields = re.split(r"(?<=\s)(?=(?:[・●○■◆▪]+\s*)?(?:日時|月日|開催日時|会場|場所|開催場所|内容|申込|開場|受付)[:：])", text)
-            for field in fields[1:]:
-                candidate = re.sub(r"^[・●○■◆▪]+\s*", "", field)
-                if nested := header.search(candidate):
-                    found.append(candidate[nested.end():].lstrip(":： "))
-            continue
-        remainder = text[match.end():].lstrip(":： ")
-        if remainder in {"・会場", "・場所", "・会場等"}:
-            remainder = ""
-        if remainder:
-            found.append(remainder)
-        if not remainder or len(remainder) < 5:
-            for next_tag, value in blocks[index + 1:index + 9]:
-                if next_tag.startswith("h") or DATE_HEADER.search(value) or PLACE_HEADER.search(value) or CONTACT.search(value):
-                    break
-                found.append(value)
-                if tag not in {"h2", "h3", "h4", "dt"}:
-                    break
+        for field in labeled_fields(text):
+            match = header.search(field)
+            if not match:
+                continue
+            remainder = field[match.end():].lstrip(":： ")
+            if remainder in {"・会場", "・場所", "・会場等", "・開催場所"}:
+                remainder = ""
+            if remainder:
+                found.append(remainder)
+            if not remainder or len(remainder) < 5:
+                for next_tag, value in blocks[index + 1:index + 9]:
+                    if next_tag.startswith("h") or DATE_HEADER.search(value) or PLACE_HEADER.search(value) or CONTACT.search(value):
+                        break
+                    if re.search(r"^取材|^中止(?:判断|決定)|^受付締切|^申込|^資料提供", value):
+                        break
+                    found.append(value)
+                    if tag not in {"h2", "h3", "h4", "dt"}:
+                        break
     return found
 
 
 def found_sessions(blocks, hint, today, end):
     found = set()
     for text in find_section(blocks, DATE_HEADER):
-        if not re.search(r"申込締切|申込期限|募集期間|更新日|公開日|掲載日|変更前|当初|予備日", text):
+        if not re.search(r"申込締切|申込期限|募集期間|更新日|公開日|掲載日|変更前|当初|予備日|^取材|^中止決定", text):
             found.update(dates(text, hint))
     trimmed = []
     for start, finish in sorted(found):
@@ -397,9 +403,11 @@ def confirm(lead, prior, today, end, since=None):
         return None
     latest_status = event_status(title, blocks)
     status = latest_status
-    if prior and prior["status"] in {"cancelled", "postponed", "changed"} and status == "scheduled" and not any(
+    if (prior and prior["status"] in {"cancelled", "postponed", "changed"} and status == "scheduled"
+            and not (prior["status"] == "cancelled" and re.search(r"を開催します|を実施します|を挙行", title))
+            and not any(
             re.search(r"予定どおり開催|予定通り開催|延期していた.{0,20}開催|中止を撤回", text)
-            for _, text in blocks):
+            for _, text in blocks)):
         status = prior["status"]
     if status in {"cancelled", "postponed"} and not prior and not found_sessions(blocks, hint, today, end):
         return None

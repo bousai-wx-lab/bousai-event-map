@@ -49,6 +49,14 @@ class EventCollectionTests(unittest.TestCase):
         self.assertEqual(comparable_venue("博多区役所および藤田公園"), comparable_venue("博多区役所・藤田公園"))
         self.assertIn("vehicleRide", activities_for("", [("li", "小型はしご車試乗整理券配布")], "changed"))
 
+    def test_compact_notice_excludes_press_deadline_and_contingent_cancellation(self):
+        blocks = [("p", "1.開催日時 2027年1月10日(日)10時〜11時30分 2.開催場所 メリケンパーク 3.実施内容 消防車両展示 5.取材対応について 2027年1月5日まで")]
+        self.assertEqual(found_sessions(blocks, TODAY, TODAY, END), ((date(2027, 1, 10), date(2027, 1, 10)),))
+        self.assertEqual(venue_from(blocks), "メリケンパーク")
+        self.assertEqual(event_status("市民防災訓練", [("p", "雨天等の場合は中止します。(中止となりましたらお知らせします。)")]), "scheduled")
+        self.assertEqual(event_status("市民防災訓練", [("p", "悪天候のため開催を中止します。")]), "cancelled")
+        self.assertEqual(venue_from([("p", "● 日時: 2026年12月12日 ● 会場: 市民公園 ● 来場者数: 約500人")]), "市民公園")
+
     def test_the_organizer_allowlist_is_structural(self):
         base = "https://" + "www.city.kawasaki.jp"
         self.assertEqual(safe_url(base + "/event.html?track=1#anchor", government), base + "/event.html")
