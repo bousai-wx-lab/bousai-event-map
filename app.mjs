@@ -126,7 +126,7 @@ function selectEvent(id) {
     result.classList.toggle("selected", result.dataset.id === id);
   }
   for (const [key, marker] of markerById) {
-    marker.getElement()?.classList.toggle("is-selected", marker._eventGroup ? marker._eventGroup.some((event) => event.id === id) : id === key);
+    marker.getElement()?.classList.toggle("is-selected", id === key);
   }
 }
 
@@ -134,13 +134,7 @@ function showOnMap(event) {
   setView("map");
   if (map) {
     map.setView([event.lat, event.lng], Math.max(map.getZoom(), 12), { animate: false });
-    drawMarkers();
-    const marker = markerById.get(event.id);
-    if (marker?._eventGroup) {
-      showGroup(marker, marker._eventGroup);
-    } else {
-      marker?.openPopup();
-    }
+    markerById.get(event.id)?.openPopup();
   }
   selectEvent(event.id);
 }
@@ -206,61 +200,55 @@ function showJapan() {
   map.fitBounds(japanBounds, { animate: false, padding: [24, 23], maxZoom: 6 });
 }
 
-function showGroup(marker, group) {
-  const bounds = window.L.latLngBounds(group.map(({ lat, lng }) => [lat, lng]));
-  const nextZoom = Math.min(map.getBoundsZoom(bounds, false, [90, 90]), map.getZoom() + 3, 16);
-  if (nextZoom > map.getZoom() && !bounds.getSouthWest().equals(bounds.getNorthEast())) {
-    map.setView(bounds.getCenter(), nextZoom, { animate: false });
-    return;
+function freeSpot(point, reserved) {
+  const clear = (spot) => reserved.every((other) => other.distanceTo(spot) >= 28);
+  if (clear(point)) return point;
+
+  for (let radius = 30; ; radius += 30) {
+    const count = Math.floor(2 * Math.PI * radius / 30);
+    for (let position = 0; position < count; position++) {
+      const angle = position * 2 * Math.PI / count;
+      const spot = point.add([Math.round(radius * Math.cos(angle)), Math.round(radius * Math.sin(angle))]);
+      if (clear(spot)) return spot;
+    }
   }
-  const panel = node("div", "group-popup");
-  panel.append(node("strong", "", group.length + "件のイベント"));
-  for (const event of group) {
-    const item = node("p");
-    item.append(node("span", "", shortDay(event.sessions[0].start) + " " + event.title), officialLink(event));
-    panel.append(item);
-  }
-  marker.bindPopup(panel, { maxWidth: 275 }).openPopup();
 }
 
 function drawMarkers() {
   if (!map || rendering || get("map-panel").hidden) return;
   rendering = true;
   try {
+    const openId = markerById.get(state.selectedId)?.isPopupOpen() ? state.selectedId : "";
     markers.clearLayers();
     markerById = new Map();
-    const groups = new Map();
-    for (const event of mappedEvents) {
-      const pixel = map.project([event.lat, event.lng], map.getZoom());
-      const key = Math.round(pixel.x / 47) + ":" + Math.round(pixel.y / 47);
-      const group = groups.get(key) || [];
-      group.push(event);
-      groups.set(key, group);
-    }
-    for (const group of groups.values()) {
-      const first = group[0];
-      if (group.length > 1) {
-        const lat = group.reduce((sum, e) => sum + e.lat, 0) / group.length;
-        const lng = group.reduce((sum, e) => sum + e.lng, 0) / group.length;
-        const icon = window.L.divIcon({ className: "event-group", iconSize: [42, 42], iconAnchor: [21, 21], html: node("span", "", String(group.length)) });
-        const marker = window.L.marker([lat, lng], { icon, title: group.length + "件の会場を表示", keyboard: true });
-        marker._eventGroup = group;
-        marker.on("click", () => showGroup(marker, group));
-        markers.addLayer(marker);
-        for (const event of group) markerById.set(event.id, marker);
-        continue;
+    const points = mappedEvents.map((event) => map.project([event.lat, event.lng]));
+    const occupied = [];
+    mappedEvents.forEach((event, index) => {
+      const location = [event.lat, event.lng];
+      const point = points[index];
+      const spot = freeSpot(point, [...occupied, ...points.slice(index + 1)]);
+      occupied.push(spot);
+      const { x, y } = spot.subtract(point);
+      if (x || y) {
+        window.L.polyline([location, map.unproject(spot)], {
+          className: "event-pin-leader", color: "#145864", weight: 1.5, opacity: 0.9, interactive: false,
+        }).addTo(markers);
       }
-      const icon = window.L.divIcon({ className: "event-pin", iconSize: [24, 24], iconAnchor: [12, 12], html: node("span", "", "•") });
-      const marker = window.L.marker([first.lat, first.lng], { icon, title: first.title, keyboard: true });
+      const icon = window.L.divIcon({
+        className: "event-pin", iconSize: [24, 24], iconAnchor: [12 - x, 12 - y],
+        popupAnchor: [x, y - 12], html: node("span", "", "•"),
+      });
+      const marker = window.L.marker(location, { icon, title: event.title, keyboard: true });
       const popup = node("div");
-      popup.append(node("strong", "", first.title), node("p", "", sessionDates(first) + " " + first.venue), officialLink(first));
+      popup.append(node("strong", "", event.title), node("p", "", sessionDates(event) + " " + event.venue), officialLink(event));
       marker.bindPopup(popup, { maxWidth: 250 });
-      marker.on("popupopen", () => selectEvent(first.id));
+      marker.on("popupopen", () => selectEvent(event.id));
       markers.addLayer(marker);
-      marker.getElement()?.setAttribute("aria-label", first.title);
-      markerById.set(first.id, marker);
-    }
+      marker.getElement()?.setAttribute("aria-label", event.title);
+      markerById.set(event.id, marker);
+    });
     selectEvent(state.selectedId);
+    if (openId) markerById.get(openId)?.openPopup();
   } finally {
     rendering = false;
   }

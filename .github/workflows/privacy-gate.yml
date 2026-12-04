@@ -20,6 +20,11 @@ on:
         type: boolean
         required: false
         default: false
+      keep_current_feed:
+        description: 'Publish a site change using the current public event data'
+        type: boolean
+        required: false
+        default: false
 
 permissions: {}
 
@@ -73,14 +78,16 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Collect current events and verify the organizer data
+      - name: Prepare the verified event data
         id: collect
         if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.safety_failure_test)) }}
         env:
           FULL_REFRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.full_refresh }}
+          KEEP_CURRENT_FEED: ${{ github.event_name == 'workflow_dispatch' && inputs.keep_current_feed }}
         run: |
           args=(--output "$RUNNER_TEMP/published-events.json" --changes-output "$GITHUB_OUTPUT")
           if [ "$FULL_REFRESH" = "true" ]; then args+=(--full); fi
+          if [ "$KEEP_CURRENT_FEED" = "true" ]; then args+=(--keep-current-feed); fi
           python3 scripts/collect_events.py "${args[@]}"
       - name: Package only allowlisted bytes and independently verify the archive
         if: ${{ steps.collect.outcome == 'skipped' || steps.collect.outputs.publish == 'true' }}

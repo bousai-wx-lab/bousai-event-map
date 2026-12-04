@@ -1,10 +1,10 @@
 {
   "files": [
     {
-      "bytes": 5500,
+      "bytes": 5844,
       "mime_type": "application/yaml",
       "path": ".github/workflows/privacy-gate.yml",
-      "sha256": "a69ec4970220633091016a800c49f429e0ba1c7d931a1ba7054d138b98dee11d"
+      "sha256": "3a9455d47a0a439fb9a4638d25739a8cd623bff0d26ccd3214e0d8212b5b306b"
     },
     {
       "bytes": 546,
@@ -13,16 +13,16 @@
       "sha256": "a7cfdba0001de170e45c6e38f5f32f8c5d3d3ef5482d8515f7c9540a4ba3a23f"
     },
     {
-      "bytes": 4633,
+      "bytes": 4681,
       "mime_type": "text/markdown",
       "path": "README.md",
-      "sha256": "123b14c3ea41218cc264bc010e20cfa604df7df2d81f2662f8e619af03f1c57c"
+      "sha256": "a149d49d3a5b767fb49b67059f1d8de91ec9dd490102d878181927b3c60b00ec"
     },
     {
-      "bytes": 19212,
+      "bytes": 18467,
       "mime_type": "text/javascript",
       "path": "app.mjs",
-      "sha256": "93ac98af32926620a90a8472cc6d5aa8ba96e4fdcb21e93f5fb0a3ed235c0772"
+      "sha256": "7820f7cd8f6cf5e188c9ed1c4a63e94c4f1b998642630d20dfd061e512eefef9"
     },
     {
       "bytes": 4822,
@@ -43,10 +43,10 @@
       "sha256": "df6cd0d43c2ea4ab9513176003293386b3b2641e3c8f273314e4efa7d5346400"
     },
     {
-      "bytes": 7298,
+      "bytes": 7364,
       "mime_type": "text/html",
       "path": "index.html",
-      "sha256": "421db2b337bb8e6e15678dda1fc4cffdfd1bc30152b0533f03df3164f9d3f5b9"
+      "sha256": "90bfe9d9e36c6fb46a14a67026aca75748bd6a933834261007d1ba37a6fdbf8c"
     },
     {
       "bytes": 3661,
@@ -67,10 +67,10 @@
       "sha256": "bef24e1dac5b6900e2ec7bec306a86375ae289dfd106a444891cfc11de011125"
     },
     {
-      "bytes": 36749,
+      "bytes": 37013,
       "mime_type": "text/x-python",
       "path": "scripts/collect_events.py",
-      "sha256": "0dbc4c2a6393f71284e1a01c1cebc6937f80302842113be9e0715c39e266f779"
+      "sha256": "4871d573f80f3d5a22f3c02092033e40e57314bad9dbcd56f50752d62cca9d50"
     },
     {
       "bytes": 10272,
@@ -109,10 +109,10 @@
       "sha256": "a99ee2a97a62ee1b7e100425081e9366fe15d610b2e4621c1ac49713387dbb66"
     },
     {
-      "bytes": 15379,
+      "bytes": 15128,
       "mime_type": "text/css",
       "path": "site.css",
-      "sha256": "e0c43b7cfeabc5a1f875b481a62a839769bf1dc7ebae52dba928acbbe5c2bf81"
+      "sha256": "4484b4c68a329a75d41def732b19945a0ce88d0276e5a334903f04ed62bfa7d9"
     },
     {
       "bytes": 2692,
@@ -139,7 +139,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-04T01:00:13+00:00",
+  "generated_at_utc": "2026-12-04T01:47:18+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }

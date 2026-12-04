@@ -624,7 +624,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--previous-file", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--full", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--full", action="store_true")
+    mode.add_argument("--keep-current-feed", action="store_true")
     parser.add_argument("--changes-output", type=Path)
     args = parser.parse_args()
     try:
@@ -639,15 +641,19 @@ def main():
             if final != PREVIOUS:
                 raise CollectionError("previous published URL changed")
         previous = validate_feed(old, initial=True)
-        data = collect(previous, datetime.now(JAPAN), full=args.full)
+        if args.keep_current_feed:
+            data = validate_feed(old)
+            payload = old
+        else:
+            data = collect(previous, datetime.now(JAPAN), full=args.full)
+            payload = (json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+            validate_feed(payload)
         added, changed, removed = event_delta(previous, data)
         if args.changes_output:
             changes_output = args.changes_output.resolve()
             if changes_output.is_relative_to(root) or not changes_output.is_file():
                 raise CollectionError("unsafe workflow output")
-        should_publish = args.full or bool(added or changed or removed)
-        payload = (json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
-        validate_feed(payload)
+        should_publish = args.keep_current_feed or args.full or bool(added or changed or removed)
         output.write_bytes(payload)
         if args.changes_output:
             with changes_output.open("a", encoding="utf-8") as handle:

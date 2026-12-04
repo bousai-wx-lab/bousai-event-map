@@ -200,8 +200,6 @@ main > .load-status { margin: 14px; }
 .map-actions { position: absolute; z-index: 500; right: 12px; top: 11px; display: grid; gap: 6px; }
 .map-actions button { min-height: 40px; padding-inline: 11px; font-size: .8rem; font-weight: 700; box-shadow: 0 2px 8px #23364b20; }
 .event-pin { border-color: #fff; border-radius: 50% 50% 50% 0; transform-origin: 50% 50%; }
-.event-group { display: grid !important; place-items: center; background: #e6f3f2; color: #084754; border: 2px solid #197382; border-radius: 50%; font-weight: 800; box-shadow: 0 2px 7px #173a4650; }
-.event-group.is-selected { border-color: #99461c; }
 .calendar-panel { overflow: auto; min-height: 0; }
 .calendar-head { background: #f5f8fa; border-bottom: 1px solid var(--border); padding-inline: clamp(12px, 2vw, 24px); }
 .calendar-grid { min-height: min(100% - 63px, 52rem); }
