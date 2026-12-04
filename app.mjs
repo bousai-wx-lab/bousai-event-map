@@ -708,52 +708,36 @@ function renderCalendar(results, bounds, selectedDay) {
   closeCalendarPreview();
   const scroll = get("calendar-scroll");
   const previousTop = scroll.scrollTop;
-  const days = document.createDocumentFragment();
+  const months = document.createDocumentFragment();
   calendarMonthStarts.clear();
-  const monthMarkers = [];
-  let lastMonthStartRow = 0;
   for (let month = initialMonth; month <= lastCalendarMonth; month = shiftMonth(month, 1)) {
     const dates = calendarDays(month, results, bounds);
-    const firstIndex = dates.findIndex(({ inMonth }) => inMonth);
+    const section = node("section", "calendar-month");
+    section.dataset.month = month;
+    const [year, number] = month.split("-");
+    const heading = node("h3", "", Number(number) + "月");
+    heading.id = "calendar-month-" + month;
+    heading.setAttribute("aria-label", year + "年" + Number(number) + "月");
+    heading.style.gridColumn = String(dates.findIndex(({ inMonth }) => inMonth) + 1);
+    section.setAttribute("aria-labelledby", heading.id);
+    const marker = node("div", "calendar-month-marker");
+    marker.append(heading);
+
+    const grid = node("div", "calendar-grid");
     for (const [index, { date, inMonth, events: entries }] of dates.entries()) {
-      if (!inMonth) {
-        const leading = month === initialMonth && date < month + "-01";
-        const trailing = month === lastCalendarMonth && date > month + "-01";
-        if (leading || trailing) {
-          const outside = node("span", "day day-outside");
-          outside.setAttribute("aria-hidden", "true");
-          days.append(outside);
-        }
-        continue;
+      if (inMonth) {
+        grid.append(calendarDayCell(date, entries, index, selectedDay));
+      } else {
+        const outside = node("span", "day day-outside");
+        outside.setAttribute("aria-hidden", "true");
+        grid.append(outside);
       }
-      const cell = calendarDayCell(date, entries, index, selectedDay);
-      if (month !== initialMonth && index < firstIndex + 7) {
-        cell.classList.add("day-month-edge-top");
-        if (index === firstIndex && firstIndex > 0) cell.classList.add("day-month-edge-left");
-      }
-      if (index === firstIndex) {
-        lastMonthStartRow = Math.floor(days.childElementCount / 7);
-        if (month === initialMonth) {
-          calendarMonthStarts.set(month, cell);
-        } else {
-          const marker = node("div", "calendar-month-marker");
-          marker.setAttribute("aria-hidden", "true");
-          const label = node("span", "", Number(month.slice(5)) + "月");
-          label.style.gridColumn = String(firstIndex + 1);
-          marker.append(label);
-          monthMarkers.push({ marker, row: lastMonthStartRow });
-          calendarMonthStarts.set(month, marker);
-        }
-      }
-      days.append(cell);
     }
+    section.append(marker, grid);
+    months.append(section);
+    calendarMonthStarts.set(month, section);
   }
-  const cells = [...days.children];
-  for (const { marker, row } of monthMarkers) days.insertBefore(marker, cells[row * 7]);
-  get("calendar").replaceChildren(days);
-  const sheet = get("calendar-sheet");
-  sheet.style.setProperty("--last-month-start-row", lastMonthStartRow);
-  sheet.style.setProperty("--earlier-month-markers", Math.max(0, monthMarkers.length - 1));
+  get("calendar").replaceChildren(months);
   scroll.scrollTop = previousTop;
   syncCalendarMonthSelect();
 }
@@ -845,8 +829,8 @@ function syncCalendarMonthSelect() {
   const [year, number] = month.split("-");
   get("calendar-title-year").textContent = year + "年";
   get("calendar-title-month").textContent = Number(number) + "月";
-  for (const day of get("calendar").children) {
-    if (day.dataset.date) day.classList.toggle("day-other-month", !day.dataset.date.startsWith(month));
+  for (const [key, section] of calendarMonthStarts) {
+    section.classList.toggle("calendar-month-current", key === month);
   }
   const coverage = get("calendar-holiday-availability");
   coverage.hidden = month >= holidayCoverage.first && month <= holidayCoverage.last;
