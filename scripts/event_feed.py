@@ -218,7 +218,7 @@ def validate_feed(payload: bytes, *, initial: bool = False) -> dict:
                 on = iso_day(change["on"])
                 summary = change["summary"]
                 source = change["source"]
-                if (on > last or change["dateBasis"] not in {"confirmed", "updated"}
+                if (on > last or change["dateBasis"] not in {"announced", "changed", "confirmed", "updated"}
                         or not isinstance(summary, str) or not clean_text(summary, 240)
                         or not source or safe_url(source, official_host) != source):
                     raise ValueError("invalid event change")

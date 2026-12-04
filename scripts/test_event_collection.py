@@ -1,16 +1,18 @@
 """Regressions for organizer verification and the dynamic publication boundary."""
 
-from datetime import date
+from datetime import date, datetime
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from collect_events import (
     active_sessions, activities_for, apply_reviewed_changes, apply_reviewed_venues, comparable_venue, deduplicate, event_delta, event_status,
-    found_sessions, official_content, venue_from,
+    collect, confirm, found_sessions, official_content, organizer_lead, venue_from,
 )
-from event_feed import safe_url, validate_feed
-from event_sources import PageParser, dates, government
+from event_changes import change_entry, pdf_program_rows, program_changes
+from event_feed import JAPAN, NOTE, safe_url, validate_feed
+from event_sources import Discovery, PageParser, dates, government
 
 
 TODAY = date(2026, 12, 4)
@@ -18,6 +20,104 @@ END = date(2027, 4, 3)
 
 
 class EventCollectionTests(unittest.TestCase):
+    def test_daily_collection_publishes_verified_before_after_with_the_announced_date(self):
+        url = "https://www.city.fukuoka.lg.jp/example.html"
+        event = {
+            "id": "example", "title": "市民防災訓練", "official": url, "verifiedOn": "2026-12-03",
+            "prefecture": "福岡県", "municipality": "福岡市", "venue": "中央公園", "status": "scheduled",
+            "sessions": [{"start": "2026-12-06", "end": "2026-12-06"}], "time": "10:00〜12:00",
+            "lat": 33.591, "lng": 130.414, "details": NOTE, "activities": [],
+        }
+        doc = PageParser()
+        doc.feed("""
+          <main><h1>市民防災訓練</h1><p>日程・会場変更のお知らせ</p>
+          <p>変更発表日：2026年12月3日</p><p>更新日：2026年12月4日</p>
+          <p>変更前の開催日時：2026年12月6日 10:00～12:00</p>
+          <p>変更後の開催日時：2026年12月13日 13:00～15:00</p>
+          <p>変更前の会場：中央公園</p><p>変更後の会場：市民会館</p></main>
+        """)
+        previous = {"version": 2, "checkedOn": "2026-12-03", "generatedAt": "2026-12-03T10:00:00+09:00", "events": [event]}
+        now = datetime(2026, 12, 4, 10, tzinfo=JAPAN)
+        with patch.multiple(
+            "collect_events", catalog=lambda *_: Discovery(checked=1),
+            kawasaki=lambda *_: Discovery(), team=lambda *_: Discovery(),
+            bosai=lambda *_: Discovery(), fire_calendar=lambda *_: Discovery(),
+            organizer_notices=lambda: Discovery(), regional_calendar=lambda *_: [],
+            official_pdf_events=lambda *_: ([], 0, 0), geocoded_venue=lambda *_: (None, None),
+            page=lambda *_, **__: (doc.root, url),
+        ):
+            data = collect(previous, now)
+        public = validate_feed(json.dumps(data, ensure_ascii=False).encode())
+        current = public["events"][0]
+        self.assertEqual(event_delta(previous, public), (0, 1, 0))
+        self.assertEqual((current["status"], current["sessions"], current["time"], current["venue"]),
+                         ("changed", [{"start": "2026-12-13", "end": "2026-12-13"}], "13:00〜15:00", "市民会館"))
+        self.assertEqual([change["summary"] for change in current["changes"]], [
+            "開催日程を2026年12月6日から2026年12月13日に変更。",
+            "開催時間を10:00〜12:00から13:00〜15:00に変更。",
+            "会場を中央公園から市民会館に変更。",
+        ])
+        self.assertTrue(all((change["on"], change["dateBasis"], change["source"]) == ("2026-12-03", "announced", url)
+                            for change in current["changes"]))
+
+    def test_official_cancellation_uses_first_confirmation_when_notice_has_no_date(self):
+        doc = PageParser()
+        doc.feed("""
+          <main><h1>市民防災訓練</h1><p>最終更新日：2026年12月1日</p>
+          <p>大雨が見込まれるため、イベントの開催を中止します。</p>
+          <p>開催日時：2026年12月6日</p><p>会場：中央公園</p></main>
+        """)
+        event = {
+            "id": "example", "title": "市民防災訓練", "official": "https://www.city.fukuoka.lg.jp/example.html",
+            "verifiedOn": "2026-12-03", "prefecture": "福岡県", "municipality": "福岡市",
+            "venue": "中央公園", "status": "scheduled", "sessions": [{"start": "2026-12-06", "end": "2026-12-06"}],
+            "time": "10:00", "lat": 33.591, "lng": 130.414, "details": NOTE, "activities": [],
+        }
+        with patch("collect_events.page", return_value=(doc.root, event["official"])):
+            cancelled = confirm(organizer_lead(event), event, TODAY, END)
+            checked_again = confirm(organizer_lead(cancelled), cancelled, date(2026, 12, 5), END)
+        self.assertEqual(cancelled["status"], "cancelled")
+        self.assertEqual(cancelled["changes"], [{
+            "summary": "大雨のため、開催予定から中止に変更。", "on": "2026-12-04", "dateBasis": "confirmed",
+            "source": event["official"],
+        }])
+        self.assertEqual(checked_again["changes"], cancelled["changes"])
+
+    def test_program_facts_use_text_pdf_update_date_and_reject_conditional_cancellations(self):
+        rows = [
+            "令和 8 年 12 月 1 日更新", "〇応急給水体験",
+            "応急給水の展示やパネル展示を実施します。", "渇水の状況を踏まえ、応急給水体験は実施しません。",
+            "", "〇地震体験", "荒天の場合は地震体験を中止します。",
+        ]
+        facts = list(program_changes(pdf_program_rows(rows)).values())
+        self.assertEqual(facts, ["応急給水体験を中止し、応急給水・パネルの展示に変更。"])
+        pdf = "https://www.city.fukuoka.lg.jp/example.pdf"
+        self.assertEqual(change_entry(facts[0], pdf, rows, TODAY, document=True), {
+            "on": "2026-12-01", "dateBasis": "updated", "summary": facts[0], "source": pdf,
+        })
+
+    def test_same_site_pdf_supplies_details_without_using_unrelated_links(self):
+        doc = PageParser()
+        doc.feed("""
+          <main><h1>市民防災訓練</h1><p>渇水のためプログラムを変更します。</p>
+          <p>開催日時：2026年12月6日</p><p>会場：中央公園</p>
+          <p><a href="/program.pdf">詳しい実施内容</a></p>
+          <p><a href="https://www.city.kawasaki.jp/other.pdf">プログラム変更のお知らせ</a></p></main>
+        """)
+        official = "https://www.city.fukuoka.lg.jp/example.html"
+        pdf = "https://www.city.fukuoka.lg.jp/program.pdf"
+        lead = organizer_lead({"title": "市民防災訓練", "official": official, "prefecture": "福岡県",
+                               "municipality": "福岡市", "venue": "中央公園", "lat": 33.591,
+                               "lng": 130.414, "sessions": [{"start": "2026-12-06", "end": "2026-12-06"}]})
+        with (patch("collect_events.page", return_value=(doc.root, official)),
+              patch("event_changes.fetch", return_value=(b"PDF", pdf, None)) as fetch,
+              patch("event_changes.pdf_pages", return_value=[["令和8年12月1日更新", "足湯体験は実施しません。"]])):
+            event = confirm(lead, None, TODAY, END)
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(fetch.call_args.args[0], pdf)
+        self.assertEqual(event["changes"], [{"on": "2026-12-01", "dateBasis": "updated",
+                                             "summary": "足湯体験を中止。", "source": pdf}])
+
     def test_reviewed_change_matches_the_occurrence_and_keeps_newer_information(self):
         official = "https://www.city.fukuoka.lg.jp/example.html"
         sessions = [{"start": "2026-12-06", "end": "2026-12-06"}]

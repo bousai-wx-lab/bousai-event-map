@@ -12,6 +12,9 @@ from pathlib import Path
 import re
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from event_changes import (
+    PROGRAMS, change_documents, change_entry, compared_changes, merge_changes, pdf_program_rows, program_changes, status_change,
+)
 from event_feed import JAPAN, MAX_BYTES, MAX_EVENTS, NOTE, STALE_NOTE, clean_text, coordinates, iso_day, official_host, safe_url, validate_feed
 from event_sources import (
     CollectionError, DATE_HEADER, KEYWORDS, PLACE_HEADER, Lead, NotModified, bosai, catalog, dates, fetch,
@@ -34,7 +37,7 @@ CONDITIONAL = re.compile(r"場合|可能性|次第|恐れ|おそれ|より、中
 PROGRAM = re.compile(r"一部|プログラム|コーナー|体験|種目|展示|ブース|搭乗|乗車|試乗|試食|炊き出し")
 CANCELLATION = r"開催を中止|実施を中止|中止(?:となりました|します|しました|のお知らせ|について|決定)|[【\[(]中止[】\])]"
 POSTPONED = r"開催を延期|実施を延期|延期(?:となりました|します|しました|のお知らせ|について|決定)|[【\[(]延期[】\])]"
-CHANGED = r"(?:日程|開催日|会場|開催場所|開催時間|開始時間|プログラム|内容)\s*(?:を|の|に)?\s*変更|一部変更|変更のお知らせ"
+CHANGED = r"(?:日程|開催日|会場|開催場所|開催時間|開始時間|プログラム|内容)\s*(?:(?:を|の|に)?\s*変更|(?:は|を).{1,45}に変更)|一部変更|変更のお知らせ|変更後の(?:開催日|会場|日程|開催時間)"
 VENUE_KIND = re.compile(r"パーク|訓練場|公園|広場|駐車場|会館|体育館|ホール|センター|学校|施設|庁舎|役所|役場|消防署|消防局|モール|交流館|市民館|公民館|競技場|図書館|会議室|駅|プラザ|緑地|展示場|ドーム|会議場|スタジアム|ユリックス|アリーナ|大学|ガーデン|保健所|エポックなかはら|小学校|中学校|岸壁|カピオ|フォーラム|運動場|ふ頭|ふれあい|ガレージ|公会堂|ターミナル|会場|神社|地区センター|防災館")
 CONTACT = re.compile(r"お問い合わせ|問い合わせ|問合せ|お問合せ|このページ|この記事|アンケート|ページトップ|関連リンク")
 PRIVATE_TEXT = re.compile(r"(?:氏|さん|さま|様)(?:[（(、,・\s]|$)|(?:氏名|講師|担当|連絡先|電話|FAX|自宅)\s*[:：]|(?:丁目|番地)|[0-9]+[-‐－][0-9]+[-‐－][0-9]+")
@@ -201,6 +204,20 @@ def time_from(blocks):
             if len(times) == 1 and not re.search(r"開場|受付|集合|締切", info):
                 return first
     return "開催時間は主催者案内へ"
+
+
+def amended_fields(blocks, header):
+    selected = []
+    for tag, text in blocks:
+        if "変更後" not in text:
+            continue
+        prefix, _, current = text.partition("変更後")
+        current = current.lstrip("】] ）):： の")
+        if header.search(current):
+            selected.append((tag, current))
+        elif match := header.search(prefix):
+            selected.append((tag, match.group() + " " + current))
+    return selected
 
 
 def official_content(doc, claimed):
@@ -396,6 +413,49 @@ def active_sessions(sessions, today):
             for session in sessions if iso_day(session["end"]) >= today]
 
 
+def record_changes(doc, title, blocks, latest_status, event, prior, today, *, venue, time):
+    source = event["official"]
+    previous = prior if prior and prior["official"] == source else None
+    history = previous.get("changes", []) if previous else []
+    main = next(doc.walk({"main"}), doc)
+    date_rows = [text for _, text in main.text_blocks() if not CONTACT.search(text)][:260]
+    texts = [text for _, text in blocks]
+    schedule_facts = []
+    if event["status"] != "cancelled":
+        changed_venue = venue if previous and comparable_venue(venue) != comparable_venue(previous["venue"]) else ""
+        schedule_facts = compared_changes(previous, event, venue=changed_venue, time=time)
+    facts = list(program_changes(texts).values())
+    new_status = latest_status in {"cancelled", "postponed"} and (
+        not previous or previous["status"] != latest_status or not history
+    )
+    if new_status:
+        facts.insert(0, status_change(latest_status, title, texts))
+    elif event["status"] == "scheduled" and previous and previous["status"] in {"cancelled", "postponed"}:
+        facts.insert(0, "主催者が開催を案内。")
+    entries = [change_entry(fact, source, date_rows, today) for fact in facts + schedule_facts]
+    # The primary page may leave the specifics to a program document. Use its
+    # own date, and keep already confirmed history if it cannot be read again.
+    program_notice = latest_status == "changed" or any(re.search(r"(?:実施内容|プログラム).{0,12}変更", text) for text in texts)
+    for final, rows, is_pdf in change_documents(doc, source, program_notice=program_notice):
+        if not is_pdf and not any(same_title(text, title) for text in rows if len(text) <= 140):
+            continue
+        paragraphs = pdf_program_rows(rows) if is_pdf else rows
+        for program, fact in program_changes(paragraphs).items():
+            entry = change_entry(fact, final, rows, today, document=is_pdf)
+            # An earlier reviewed summary can combine several programs from
+            # the same edition. Keep the reviewed wording for those items.
+            if any(record["source"] == final and record["on"] == entry["on"] and program in record["summary"]
+                   and sum(label in record["summary"] for label in PROGRAMS) > 1 for record in history):
+                continue
+            entries.append(entry)
+    if entries and event["status"] == "scheduled":
+        event["status"] = "changed"
+    if event["status"] != "scheduled":
+        changes = merge_changes(history, entries)
+        if changes:
+            event["changes"] = changes
+
+
 def confirm(lead, prior, today, end, since=None):
     hint = min((start for start, _ in lead.sessions), key=lambda day: abs((day - today).days), default=today)
     doc, final = page(lead.url, government, since=since)
@@ -412,9 +472,8 @@ def confirm(lead, prior, today, end, since=None):
             re.search(r"予定どおり開催|予定通り開催|延期していた.{0,20}開催|中止を撤回", text)
             for _, text in blocks)):
         status = prior["status"]
-    if status in {"cancelled", "postponed"} and not prior and not found_sessions(blocks, hint, today, end):
-        return None
-    sessions = found_sessions(blocks, hint, today, end)
+    revised_dates = amended_fields(blocks, DATE_HEADER)
+    sessions = found_sessions(revised_dates or blocks, hint, today, end)
     if not sessions and lead.source == "organizerNotices" and "出初式2027" in title:
         # The organizer's hero text places this year's date directly alongside
         # the event title, on the same block as the written venue.
@@ -430,7 +489,7 @@ def confirm(lead, prior, today, end, since=None):
             return None
     host = urlsplit(final).hostname
     pref = region("", host) or lead.prefecture
-    venue = venue_from(blocks)
+    official_venue = venue = venue_from(amended_fields(blocks, PLACE_HEADER) or blocks)
     if not pref:
         return None
     town = lead.municipality or municipality(venue, pref)
@@ -461,7 +520,7 @@ def confirm(lead, prior, today, end, since=None):
     tags = activities_for(title, blocks, status)
     if prior and status == "scheduled" and not tags:
         tags = prior["activities"]
-    time = time_from(blocks)
+    official_time = time = time_from(revised_dates or blocks)
     if time == "開催時間は主催者案内へ" and prior and status == prior["status"] and sessions == lead.sessions:
         time = prior["time"]
     details = prior["details"] if prior and status == prior["status"] == "scheduled" and prior["details"] != STALE_NOTE else NOTE
@@ -474,8 +533,7 @@ def confirm(lead, prior, today, end, since=None):
         "time": time, "activities": tags, "details": details, "status": status, "official": final,
         "verifiedOn": today.isoformat(),
     }
-    if prior and "changes" in prior and status == prior["status"] and final == prior["official"]:
-        event["changes"] = prior["changes"]
+    record_changes(doc, title, blocks, latest_status, event, prior, today, venue=official_venue, time=official_time)
     return event
 
 
@@ -528,7 +586,10 @@ def collect(previous, now, *, full=False):
 
     def review(item):
         lead, prior = item
-        conditional = since if prior and prior.get("verifiedOn") == previous["checkedOn"] and prior["details"] != STALE_NOTE else None
+        # A linked program notice can change while the parent page still
+        # responds 304. Recheck active notices so corrections get picked up.
+        conditional = since if (prior and prior["status"] == "scheduled"
+                                and prior.get("verifiedOn") == previous["checkedOn"] and prior["details"] != STALE_NOTE) else None
         try:
             event = confirm(lead, prior, today, end, conditional)
             if event:

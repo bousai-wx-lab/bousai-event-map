@@ -9,6 +9,7 @@ const initialMonth = today.slice(0, 7);
 const mobile = window.matchMedia("(max-width: 780px)");
 const state = { calendarMonth: initialMonth, dateMode: "upcoming", selectedId: "" };
 const statusLabels = { changed: "変更あり", cancelled: "中止", postponed: "延期" };
+const changeDateLabels = { announced: "発表", changed: "変更日", updated: "資料更新", confirmed: "確認" };
 let openChangeDetails;
 const checkOfficialNote = "参加条件や開催直前の変更は、主催者の案内をご確認ください。";
 const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
@@ -71,7 +72,7 @@ function eventStatus(event) {
       const when = node("time", "", change.on.slice(0, 4) + "年" + Number(change.on.slice(5, 7)) + "月" + Number(change.on.slice(8)) + "日");
       when.dateTime = change.on;
       const heading = node("p", "event-change-date");
-      heading.append(when, change.dateBasis === "updated" ? " 資料更新" : " 確認");
+      heading.append(when, " " + changeDateLabels[change.dateBasis]);
       const source = officialLink({ ...event, official: change.source });
       source.textContent = "出典を見る ↗";
       source.setAttribute("aria-label", when.textContent + "の変更の出典（新しいタブ）");

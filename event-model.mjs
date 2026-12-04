@@ -133,7 +133,7 @@ function validChanges(changes, checkedOn) {
   return Array.isArray(changes) && changes.length >= 1 && changes.length <= 5 &&
     changes.every((change, index) => change && validDay(change.on) && change.on <= checkedOn &&
       (index === 0 || change.on <= changes[index - 1].on) &&
-      ["confirmed", "updated"].includes(change.dateBasis) &&
+      ["announced", "changed", "confirmed", "updated"].includes(change.dateBasis) &&
       typeof change.summary === "string" && change.summary.trim() && change.summary.length <= 240 &&
       typeof change.source === "string" && validOfficialUrl(change.source));
 }

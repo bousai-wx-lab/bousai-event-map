@@ -88,7 +88,16 @@ jobs:
           args=(--output "$RUNNER_TEMP/published-events.json" --changes-output "$GITHUB_OUTPUT")
           if [ "$FULL_REFRESH" = "true" ]; then args+=(--full); fi
           if [ "$KEEP_CURRENT_FEED" = "true" ]; then args+=(--keep-current-feed); fi
-          python3 scripts/collect_events.py "${args[@]}"
+          collector=python3
+          if [ "$KEEP_CURRENT_FEED" != "true" ]; then
+            pdf_env="$RUNNER_TEMP/event-pdf"
+            if python3 -m venv "$pdf_env" && "$pdf_env/bin/python" -m pip --disable-pip-version-check install --require-hashes --no-deps --only-binary=:all: -r scripts/requirements-pdf.txt; then
+              collector="$pdf_env/bin/python"
+            else
+              echo 'PDF text extraction unavailable; using verified HTML notices'
+            fi
+          fi
+          "$collector" scripts/collect_events.py "${args[@]}"
       - name: Package only allowlisted bytes and independently verify the archive
         if: ${{ steps.collect.outcome == 'skipped' || steps.collect.outputs.publish == 'true' }}
         env:
