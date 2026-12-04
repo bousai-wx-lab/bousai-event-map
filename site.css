@@ -16,9 +16,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
-button, input, select { font: inherit; }
-button, summary, select { cursor: pointer; }
-button, select, input[type="date"], input[type="month"] {
+button, input { font: inherit; }
+button, summary { cursor: pointer; }
+button, input[type="date"] {
   min-height: 42px;
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -27,7 +27,7 @@ button, select, input[type="date"], input[type="month"] {
   padding: 0 10px;
 }
 button:hover { background: var(--light); }
-button:focus-visible, summary:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+button:focus-visible, summary:focus-visible, a:focus-visible, input:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -45,9 +45,6 @@ h1, h2, h3 { margin: 0; }
 .skip:focus { top: 10px; }
 main { padding-block: 16px 24px; }
 .load-status, .notice { padding: 12px 16px; background: #fff4db; border: 1px solid #dbc595; border-radius: 8px; margin-bottom: 10px; }
-.date-controls, .date-fields, .range-fields { display: flex; align-items: flex-end; gap: 7px; flex-wrap: wrap; }
-.date-controls label { display: flex; flex-direction: column; gap: 4px; font-size: .83rem; font-weight: 700; }
-.date-controls select, .date-controls input { font-weight: 500; }
 .quiet { border-color: transparent; color: var(--accent); font-size: .83rem; }
 #filter-error { margin-top: 10px; }
 .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: var(--paper); }
@@ -108,15 +105,12 @@ main { padding-block: 16px 24px; }
   .lab-link { display: none; }
   main { padding-top: 11px; }
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .date-controls { flex-basis: 100%; }
-  .date-controls input { max-width: 148px; }
   #map { height: clamp(345px, 49vh, 520px); }
   .results { max-height: none; }
   .calendar-grid > .day { min-height: 51px; padding: 4px; }
 }
 @media (max-width: 375px) {
   main.wrap { width: calc(100% - 16px); }
-  .date-controls input { max-width: 127px; }
 }
 
 /* Keep the map at viewport height while the sidebar scrolls independently. */
@@ -193,6 +187,13 @@ dialog::backdrop { background: #0e243673; }
 .facet-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 #area-empty { margin-block: 10px; color: var(--sub); }
 .date-presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.date-presets button { padding-inline: 9px; }
+.date-range { min-width: 0; margin: 0; padding: 11px 12px 12px; border: 1px solid var(--border); border-radius: 7px; }
+.date-range legend { padding-inline: 4px; font-weight: 700; }
+.date-range-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.date-range-fields label { min-width: 0; display: grid; gap: 4px; font-size: .83rem; font-weight: 700; }
+.date-range-fields input { width: 100%; min-width: 0; padding-inline: 6px; font-size: .95rem; font-weight: 500; }
+#date-range-hint { margin-top: 8px; color: var(--sub); font-size: .79rem; line-height: 1.5; }
 .filter-dialog-foot { border-top: 1px solid var(--border); }
 #filter-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px 11px; padding: 7px 13px; background: var(--accent); border-color: var(--accent); color: #fff; }
 #filter-done:disabled { background: #e9efed; color: var(--sub); border-color: var(--border); }

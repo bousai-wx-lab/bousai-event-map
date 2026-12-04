@@ -113,22 +113,14 @@
             <button type="button" data-date-mode="weekend" aria-pressed="false">今週末</button>
             <button type="button" data-date-mode="thisMonth" aria-pressed="false">今月</button>
           </div>
-          <div class="date-controls">
-            <label>日程の指定方法<select id="date-mode">
-              <option value="upcoming">指定なし</option><option value="today">今日</option>
-              <option value="weekend">今週末</option><option value="thisMonth">今月</option>
-              <option value="day">日付を指定</option><option value="month">月を指定</option>
-              <option value="range">期間を指定</option>
-            </select></label>
-            <div class="date-fields">
-              <label id="day-field" hidden>日付<input id="date-day" type="date"></label>
-              <label id="month-field" hidden>対象月<input id="date-month" type="month"></label>
-              <div id="range-field" class="range-fields" hidden>
-                <label>開始日<input id="date-start" type="date"></label>
-                <label>終了日<input id="date-end" type="date"></label>
-              </div>
+          <fieldset class="date-range" aria-describedby="date-range-hint">
+            <legend>期間を指定</legend>
+            <div class="date-range-fields">
+              <label>開始日<input id="date-start" type="date" min="1900-01-01" max="2199-12-31"></label>
+              <label>終了日<input id="date-end" type="date" min="1900-01-01" max="2199-12-31"></label>
             </div>
-          </div>
+            <p id="date-range-hint">片方だけでも指定できます。1日だけなら、開始日と終了日を同じ日にします。</p>
+          </fieldset>
           <p id="filter-error" class="notice" role="status" hidden></p>
         </section>
         <section id="activity-section" class="facet-section" aria-labelledby="activity-title">

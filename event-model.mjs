@@ -13,6 +13,8 @@ export const activities = Object.freeze({
 const dateParts = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
 });
+const firstSupportedDay = "1900-01-01";
+const lastSupportedDay = "2199-12-31";
 
 export function japanToday(now = new Date()) {
   const parts = Object.fromEntries(dateParts.formatToParts(now).map(({ type, value }) => [type, value]));
@@ -31,7 +33,7 @@ function isoDay(date) {
 
 export function validDay(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  if (value < "1900-01-01" || value > "2199-12-31") return false;
+  if (value < firstSupportedDay || value > lastSupportedDay) return false;
   const [year, month, day] = value.split("-").map(Number);
   return isoDay(utcDate(year, month, day)) === value;
 }
@@ -49,7 +51,7 @@ export function monthBounds(month) {
 }
 
 export function dateBounds(mode, values, today) {
-  if (mode === "upcoming") return { start: today, end: "2199-12-31" };
+  if (mode === "upcoming") return { start: today, end: lastSupportedDay };
   if (mode === "today") return { start: today, end: today };
   if (mode === "thisMonth") return { start: today, end: monthBounds(today.slice(0, 7)).end };
   if (mode === "weekend") {
@@ -62,8 +64,10 @@ export function dateBounds(mode, values, today) {
   }
   if (mode === "day") return validDay(values.day) ? { start: values.day, end: values.day } : null;
   if (mode === "month") return monthBounds(values.month);
-  if (mode === "range" && validDay(values.start) && validDay(values.end) && values.start <= values.end) {
-    return { start: values.start, end: values.end };
+  if (mode === "range") {
+    const start = values.start === "" ? firstSupportedDay : values.start;
+    const end = values.end === "" ? lastSupportedDay : values.end;
+    if (validDay(start) && validDay(end) && start <= end) return { start, end };
   }
   return null;
 }

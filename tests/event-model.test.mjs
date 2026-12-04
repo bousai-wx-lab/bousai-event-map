@@ -37,6 +37,15 @@ test("date shortcuts include the expected dates", () => {
   assert.equal(matchText("横浜市 防災 ABC", "横浜 ＡＢＣ"), true);
 });
 
+test("custom date ranges can be open-ended or exactly one day", () => {
+  const day = "2026-12-12";
+  assert.deepEqual(dateBounds("range", { start: day, end: "" }), { start: day, end: "2199-12-31" });
+  assert.deepEqual(dateBounds("range", { start: "", end: day }), { start: "1900-01-01", end: day });
+  assert.deepEqual(dateBounds("range", { start: day, end: day }), { start: day, end: day });
+  assert.equal(dateBounds("range", { start: day, end: "2026-12-11" }), null);
+  assert.equal(dateBounds("range", { start: "2026-02-30", end: "" }), null);
+});
+
 test("area selection rolls city wards up to their city and keeps Tokyo wards selectable", () => {
   const session = [{ start: "2026-12-05", end: "2026-12-05" }];
   const municipalEvents = [

@@ -1,13 +1,13 @@
 import {
   activities, areaKeys, calendarDays, dateBounds, filterEvents, hasMapPosition, japanToday,
-  matchText, monthBounds, shiftMonth, validateEventData,
+  matchText, shiftMonth, validateEventData,
 } from "./event-model.mjs";
 
 const get = (id) => document.getElementById(id);
 const today = japanToday();
 const initialMonth = today.slice(0, 7);
 const mobile = window.matchMedia("(max-width: 780px)");
-const state = { calendarMonth: initialMonth, selectedId: "" };
+const state = { calendarMonth: initialMonth, dateMode: "upcoming", selectedId: "" };
 const statusLabels = { changed: "変更あり", cancelled: "中止", postponed: "延期" };
 const checkOfficialNote = "参加条件や開催直前の変更は、主催者の案内をご確認ください。";
 const weekdays = ["月", "火", "水", "木", "金", "土", "日"];
@@ -115,25 +115,25 @@ function shortDay(value) {
   return Number(value.slice(5, 7)) + "/" + Number(value.slice(8));
 }
 
-function initializeDates() {
-  get("date-mode").value = "upcoming";
-  get("date-day").value = today;
-  get("date-month").value = initialMonth;
-  get("date-start").value = today;
-  get("date-end").value = monthBounds(initialMonth).end;
+function setDates(mode = "upcoming", { start = "", end = "" } = {}) {
+  state.dateMode = mode;
+  get("date-start").value = start;
+  get("date-end").value = end;
+}
+
+function readDates() {
+  const from = get("date-start");
+  const until = get("date-end");
+  const start = from.value;
+  const end = until.value;
+  const bounds = from.validity.valid && until.validity.valid
+    ? dateBounds(start || end ? "range" : "upcoming", { start, end }, today) : null;
+  return { start, end, bounds };
 }
 
 function readFilters() {
-  const mode = get("date-mode").value;
-  get("day-field").hidden = mode !== "day";
-  get("month-field").hidden = mode !== "month";
-  get("range-field").hidden = mode !== "range";
   return {
-    mode, areas: picked("area"), tags: picked("activity"), query: get("event-query").value.trim(),
-    bounds: dateBounds(mode, {
-      day: get("date-day").value, month: get("date-month").value,
-      start: get("date-start").value, end: get("date-end").value,
-    }, today),
+    ...readDates(), areas: picked("area"), tags: picked("activity"), query: get("event-query").value.trim(),
   };
 }
 
@@ -146,29 +146,38 @@ function countFacets(matches, field, options) {
   return counts;
 }
 
-function dateLabel(mode, bounds) {
-  if (mode === "day" && bounds) return shortDay(bounds.start);
-  if (mode === "month" && bounds) return Number(bounds.start.slice(5, 7)) + "月";
-  if (mode === "range" && bounds) return shortDay(bounds.start) + "〜" + shortDay(bounds.end);
-  return get("date-mode").selectedOptions[0].textContent;
+function dateLabel({ start, end, bounds }) {
+  if (!bounds) return "日付を確認";
+  const preset = [...get("date-presets").children].find(button => button.dataset.dateMode === state.dateMode);
+  if (preset) return preset.textContent;
+  const currentYear = today.slice(0, 4);
+  const spansYears = start && end && start.slice(0, 4) !== end.slice(0, 4);
+  const format = (date) => spansYears || date.slice(0, 4) !== currentYear
+    ? date.slice(0, 4) + "/" + shortDay(date) : shortDay(date);
+  if (!start) return format(end) + "まで";
+  if (!end) return format(start) + "以降";
+  if (start === end) return format(start);
+  return format(start) + "〜" + format(end);
 }
 
-function showFilters({ mode, bounds, areas, tags, query }) {
+function showFilters(filters) {
+  const { areas, tags, query } = filters;
+  const date = dateLabel(filters);
   const areaText = (key) => key.replace("/", " ");
   const summary = (choices, label, fallback) => choices.size > 1 ? choices.size + "件選択" : choices.size ? label([...choices][0]) : fallback;
   get("area-summary").textContent = summary(areas, areaText, "全国");
   get("type-summary").textContent = summary(tags, key => activities[key], "指定なし");
-  get("date-summary").textContent = dateLabel(mode, bounds);
+  get("date-summary").textContent = date;
   for (const preset of get("date-presets").children) {
-    preset.setAttribute("aria-pressed", String(preset.dataset.dateMode === mode));
+    preset.setAttribute("aria-pressed", String(preset.dataset.dateMode === state.dateMode));
   }
 
   const conditions = [
     ...[...areas].map(key => [areaText(key), () => { facets.area.get(key).input.checked = false; }]),
     ...[...tags].map(key => [activities[key], () => { facets.activity.get(key).input.checked = false; }]),
   ];
-  if (mode !== "upcoming") conditions.push([dateLabel(mode, bounds), () => {
-    initializeDates();
+  if (state.dateMode !== "upcoming") conditions.push([date, () => {
+    setDates();
     state.calendarMonth = initialMonth;
   }]);
   if (query) conditions.unshift([query, () => { get("event-query").value = ""; }]);
@@ -356,7 +365,7 @@ function renderCalendar(results, bounds) {
   get("next-month").disabled = month === "2199-12";
   const grid = node("div", "calendar-grid");
   weekdays.forEach((day) => grid.append(node("span", "weekday", day)));
-  const selectedDay = get("date-mode").value === "day" ? get("date-day").value : "";
+  const selectedDay = bounds && bounds.start === bounds.end ? bounds.start : "";
   for (const { date, inMonth, count } of calendarDays(month, results, bounds)) {
     const day = button("", inMonth ? "day" : "day outside");
     day.disabled = !inMonth || date < today;
@@ -368,8 +377,7 @@ function renderCalendar(results, bounds) {
       if (date === today) day.setAttribute("aria-current", "date");
       if (count > 0) day.append(node("span", "day-count", count + "件"));
       day.addEventListener("click", () => {
-        get("date-mode").value = "day";
-        get("date-day").value = date;
+        setDates("day", { start: date, end: date });
         update();
         get("calendar").querySelector('[data-date="' + date + '"]')?.focus();
       });
@@ -381,14 +389,17 @@ function renderCalendar(results, bounds) {
 
 function update({ fit = true } = {}) {
   const filters = readFilters();
-  const { areas, tags, bounds, query } = filters;
+  const { areas, tags, start, end, bounds, query } = filters;
   const searchable = query ? events.filter(event => matchText(event.searchText, query)) : events;
   const results = filterEvents(searchable, bounds, areas, tags);
   const areaCounts = countFacets(filterEvents(searchable, bounds, undefined, tags), areaKeys, facets.area);
   countFacets(filterEvents(searchable, bounds, areas), event => event.activities, facets.activity);
   for (const { pref, count } of areaGroups) count.textContent = (areaCounts.get(pref) || 0) + "件";
   const error = get("filter-error");
-  error.textContent = bounds ? "" : "有効な開催日を入力してください。期間は開始日から終了日の順に指定します。";
+  if (!bounds) {
+    error.textContent = start && end && start > end
+      ? "終了日は開始日以降を選んでください。" : "有効な日付を入力してください。";
+  }
   error.hidden = !!bounds;
   const filtered = showFilters(filters);
   const count = "全" + events.length + "件中 " + results.length + "件";
@@ -425,9 +436,8 @@ function setView(view) {
 
 function moveMonth(offset) {
   state.calendarMonth = shiftMonth(state.calendarMonth, offset);
-  if (["day", "month"].includes(get("date-mode").value)) {
-    get("date-mode").value = "month";
-    get("date-month").value = state.calendarMonth;
+  if (["day", "month"].includes(state.dateMode)) {
+    setDates("month", dateBounds("month", { month: state.calendarMonth }));
   }
   update({ fit: false });
 }
@@ -441,9 +451,11 @@ function showFilterSection(id) {
   get("filter-dialog").querySelector(".filter-dialog-body").scrollTop = 0;
 }
 
-function changeDate() {
-  const { bounds, mode } = readFilters();
-  if (bounds) state.calendarMonth = mode === "upcoming" ? initialMonth : bounds.start.slice(0, 7);
+function changeDate({ start, end, bounds } = readDates()) {
+  if (bounds) {
+    const month = (start || end || today).slice(0, 7);
+    state.calendarMonth = month < initialMonth ? initialMonth : month;
+  }
   update();
 }
 
@@ -451,7 +463,7 @@ function resetFilters() {
   for (const options of Object.values(facets)) {
     for (const { input } of options.values()) input.checked = false;
   }
-  initializeDates();
+  setDates();
   get("event-query").value = "";
   get("area-query").value = "";
   state.calendarMonth = initialMonth;
@@ -495,10 +507,18 @@ function installControls() {
   get("jump-results").addEventListener("click", () => jumpToResults());
   get("map-unlocated").addEventListener("click", () => jumpToResults(true));
   for (const id of ["reset", "empty-reset", "dialog-reset"]) get(id).addEventListener("click", resetFilters);
-  for (const id of ["date-mode", "date-day", "date-month", "date-start", "date-end"]) get(id).addEventListener("change", changeDate);
+  for (const id of ["date-start", "date-end"]) {
+    get(id).addEventListener("change", () => {
+      const dates = readDates();
+      const { start, end, bounds } = dates;
+      state.dateMode = start || end || !bounds ? "range" : "upcoming";
+      changeDate(dates);
+    });
+  }
   for (const preset of get("date-presets").children) {
     preset.addEventListener("click", () => {
-      get("date-mode").value = preset.dataset.dateMode;
+      const mode = preset.dataset.dateMode;
+      setDates(mode, mode === "upcoming" ? undefined : dateBounds(mode, {}, today));
       changeDate();
     });
   }
@@ -552,7 +572,7 @@ async function start() {
   } else {
     get("coverage").textContent = "掲載地域 " + coverage + " ｜ 主催者発表の確認日 " + data.checkedOn;
   }
-  initializeDates();
+  setDates();
   populateFilters();
   installControls();
   get("tool").hidden = false;
