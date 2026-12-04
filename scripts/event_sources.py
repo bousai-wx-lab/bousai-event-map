@@ -594,6 +594,9 @@ ORGANIZER_PAGES = (
     ("https://www.city.kawasaki.jp/601/page/0000191366.html", "神奈川県", "川崎市"),
     ("https://www.city.kawasaki.jp/miyamae/page/0000192100.html", "神奈川県", "川崎市宮前区"),
     ("https://www.city.kyoto.lg.jp/shobo/page/0000360202.html", "京都府", "京都市"),
+    ("https://www.city.fukui.lg.jp/kurasi/bosai/syoubo/phoenix.html", "福井県", "福井市"),
+    ("https://www.city.saitama.lg.jp/sakura/005/003/p134386.html", "埼玉県", "さいたま市桜区"),
+    ("https://www.city.sendai.jp/gensaisuishin/kurashi/anzen/saigaitaisaku/sonaete/bousainohiroba2026.html", "宮城県", "仙台市"),
     ("https://www.city.okayama.jp/webkouhoushi/0000087141.html", "岡山県", "岡山市"),
     ("https://www.city.ginowan.lg.jp/soshiki/shobo/keibouka/11458.html", "沖縄県", "宜野湾市"),
     ("https://www.city.kobe.lg.jp/a27706/729125010359.html", "兵庫県", "神戸市垂水区"),
@@ -604,8 +607,88 @@ ORGANIZER_PAGES = (
 )
 
 
+ORGANIZER_INDEXES = (
+    ("https://www.city.chiba.jp/shobo/somu/somu/event.html", "千葉県", "千葉市"),
+    ("https://www.city.sapporo.jp/s128/208908.html", "北海道", "札幌市"),
+    ("https://www.city.nagoya.jp/bousai/shoubou/1013262/1012722/index.html", "愛知県", "名古屋市"),
+    ("https://www.city.saitama.lg.jp/001/011/014/index.html", "埼玉県", "さいたま市"),
+    ("https://www.city.kyoto.lg.jp/shobo/event1/calendar_list.html", "京都府", "京都市"),
+    ("https://www.city.osaka.lg.jp/shobo/index.html", "大阪府", "大阪市"),
+    ("https://www.city.fukuoka.lg.jp/syobo/index.html", "福岡県", "福岡市"),
+    ("https://www.city.yokohama.lg.jp/bousai-kyukyu-bohan/shobo/shobosho/nishi/nishi-inf.html", "神奈川県", "横浜市西区"),
+    ("https://www.city.hannan.lg.jp/kakuka/somu/kiki/osirase/index.html", "大阪府", "阪南市"),
+    ("https://www.pref.kanagawa.jp/docs/kd8/cnt/shobo/guide.html", "神奈川県", ""),
+)
+
+
 def organizer_notices():
     result = Discovery(checked=len(ORGANIZER_PAGES))
     for url, prefecture, city in ORGANIZER_PAGES:
         result.leads.append(Lead("organizerNotices", "", url, (), prefecture, city))
+
+    def visit(item):
+        url, prefecture, city = item
+        try:
+            doc, final = page(url, government)
+        except CollectionError:
+            return None
+        main = next(doc.walk({"main"}), doc)
+        host = urlsplit(final).hostname
+        leads = []
+        for label, href in links(main, final):
+            destination = safe_url(href, government)
+            if (not destination or destination == final or urlsplit(destination).hostname != host
+                    or urlsplit(destination).path.lower().endswith((".pdf", ".docx", ".xlsx", "index.html"))
+                    or not KEYWORDS.search(label)
+                    or not re.search(r"出初|フェア|フェスタ|防災.{0,14}(?:体験|訓練|ひろば|講座|講演|教室)|消防.{0,12}体験", label)
+                    or re.search(r"終了|開催済|しました|の様子|報告|過去|申請書|申込書|募集要領|実技試験", label)):
+                continue
+            leads.append(Lead("organizerNotices", label, destination, (), prefecture, city))
+        return leads
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for leads in pool.map(visit, ORGANIZER_INDEXES):
+            if leads is None:
+                result.failures += 1
+            else:
+                result.checked += 1
+                result.leads.extend(leads)
+    return result
+
+
+FIRE_CALENDAR = "https://shouboushi.com/event/"
+
+
+def fire_calendar(today, end):
+    result = Discovery()
+    try:
+        doc, final = page(FIRE_CALENDAR, lambda host: host == "shouboushi.com")
+    except CollectionError:
+        result.failures += 1
+        return result
+    cards = [item for item in doc.walk({"li"}) if item.has_class("ev-item")]
+    if not cards:
+        result.failures += 1
+        return result
+    result.checked = 1
+    for card in cards:
+        if card.has_class("ev-item--recruit"):
+            continue
+        title = next((el.text() for el in card.walk({"a"}) if el.has_class("js-event-detail-link")), "")
+        header = next((el.text() for el in card.walk({"div", "time"}) if el.has_class("ev-item__date")), "")
+        sessions = dates(header, today, allow_partial=False)
+        if not sessions:
+            text_before_title = card.text().split(title, 1)[0] if title else ""
+            sessions = dates(text_before_title, today, allow_partial=False)
+        if not title or not overlaps(sessions, today, end):
+            continue
+        for label, href in links(card, final):
+            url = safe_url(href, government)
+            if not url or "公式ページ" not in label or urlsplit(url).path.lower().endswith(".pdf"):
+                continue
+            host = urlsplit(url).hostname
+            prefecture = region("", host)
+            if not prefecture:
+                prefecture = next((p for p in PREFECTURES if p in card.text()), "")
+            result.leads.append(Lead("fireEventCalendar", title, url, tuple(sessions), prefecture))
     return result

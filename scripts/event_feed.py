@@ -46,6 +46,8 @@ LEGACY_OFFICIAL = {
     "www.city.okayama.jp": "岡山県",
     "www.yokohama-dezome.jp": "神奈川県",
     "www.city.amagasaki.hyogo.jp": "兵庫県",
+    "www.pref.kanagawa.jp": "神奈川県",
+    "www.ehime-syokyou119.jp": "愛媛県",
     "bosaifea.com": "東京都",
     "www.city.kyoto.lg.jp": "京都府",
     "www.pref.shizuoka.jp": "静岡県",
@@ -53,7 +55,7 @@ LEGACY_OFFICIAL = {
 }
 CATALOGS = {"search.ckan.jp", "data.bodik.jp", "data.data4citizen.jp", "yamaguchi-opendata.jp"}
 BASE_SOURCES = {"municipalOpenData", "teamBousai", "bosaiPlus"}
-SOURCES = BASE_SOURCES | {"organizerNotices"}
+SOURCES = BASE_SOURCES | {"organizerNotices", "fireEventCalendar"}
 ACTIVITIES = {
     "earthquake", "gear", "food", "vehicleRide", "vehicleShow", "firefighting",
     "firstAid", "drill", "workshop",
@@ -151,7 +153,7 @@ def validate_feed(payload: bytes, *, initial: bool = False) -> dict:
         timestamp = datetime.fromisoformat(data["generatedAt"])
         if timestamp.tzinfo is None or timestamp.astimezone(JAPAN).date() != checked:
             raise ValueError("invalid event feed timestamp")
-        if set(data["sources"]) not in (BASE_SOURCES, SOURCES):
+        if set(data["sources"]) not in (BASE_SOURCES, BASE_SOURCES | {"organizerNotices"}, SOURCES):
             raise ValueError("missing collection source")
         for record in data["sources"].values():
             if not isinstance(record, dict) or set(record) != SOURCE_FIELDS or record["state"] not in {"ok", "partial", "unavailable"}:

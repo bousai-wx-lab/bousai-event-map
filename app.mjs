@@ -455,7 +455,7 @@ async function start() {
       timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short",
     }).format(new Date(data.generatedAt));
     get("coverage").textContent = "掲載更新 " + updated + "（日本時間） ｜ 掲載地域 " + coverage;
-    const names = { municipalOpenData: "自治体オープンデータ", teamBousai: "TEAM防災ジャパン", bosaiPlus: "Bosai+", organizerNotices: "主催者の公式案内" };
+    const names = { municipalOpenData: "自治体オープンデータ", teamBousai: "TEAM防災ジャパン", bosaiPlus: "Bosai+", organizerNotices: "主催者の公式案内", fireEventCalendar: "消防イベント一覧" };
     const states = { ok: "確認済み", partial: "一部を確認", unavailable: "取得できず" };
     const checked = Object.entries(names).map(([key, label]) =>
       label + " " + (states[data.sources[key]?.state] || "未確認")

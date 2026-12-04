@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from event_feed import JAPAN, MAX_BYTES, MAX_EVENTS, NOTE, STALE_NOTE, clean_text, coordinates, iso_day, validate_feed
 from event_sources import (
     CollectionError, DATE_HEADER, KEYWORDS, PLACE_HEADER, Lead, NotModified, bosai, catalog, dates, fetch,
-    government, kawasaki, links, municipality, norm, organizer_notices, overlaps, page, region, team,
+    fire_calendar, government, kawasaki, links, municipality, norm, organizer_notices, overlaps, page, region, team,
 )
 
 PREVIOUS = "https://bousai-wx-lab.github.io/bousai-event-map/data/events.json"
@@ -288,6 +288,69 @@ def geocoded_venue(blocks, name, pref, town):
 REGIONAL_LIST = "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.html"
 
 
+# A published PDF often supplies the only official venue and date. These rows
+# are tied to the exact reviewed editions, so new bytes never inherit old facts.
+EHIME_SCHEDULE = "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf"
+FUKUOKA_NOTICE = "https://www.city.fukuoka.lg.jp/shisei/kouhou-hodo/hodo-happyo/2026/documents/261117reiwa9nenshobodezomeshiki.pdf"
+OFFICIAL_PDFS = {
+    EHIME_SCHEDULE: ("a5d3428fa6dd5cf089b0cc0453734474c4a43172a5108bc1ba99e91a3424efbe", "愛媛県", (
+        ("2027-01-10", "松前町", "松前公園多目的広場", "10:00"),
+        ("2027-01-17", "伊予市", "潮風みどりの広場", "10:00"),
+        ("2027-01-17", "愛南町", "愛南町御荘文化センター", "10:00"),
+        ("2027-01-24", "四国中央市", "しこちゅ～ホール", "09:30"),
+        ("2027-01-24", "松山市", "松山市民会館・城山公園", "一般観閲は10:55から"),
+        ("2027-01-31", "鬼北町", "鬼北総合公園体育館", "09:00"),
+        ("2027-02-07", "西予市", "西予市宇和文化会館", "10:30"),
+        ("2027-02-14", "松野町", "森の国ドーム（予定）", "09:30"),
+        ("2027-02-21", "内子町", "内子町共生館", "10:30"),
+        ("2027-02-28", "上島町", "弓削港 物揚場", "10:10"),
+        ("2027-02-28", "宇和島市", "コスモスホール三間（予定）", "10:00"),
+        ("2027-02-28", "新居浜市", "山根市民グラウンド", "09:00"),
+        ("2027-03-07", "東温市", "東温市総合公園 多目的広場", "09:30"),
+        ("2027-03-13", "大洲市", "五郎大橋上流河川敷グラウンド", "09:30"),
+        ("2027-03-13", "砥部町", "砥部町中央公民館", "10:00"),
+        ("2027-03-14", "今治市", "今治市営補助グラウンド", "09:00"),
+        ("2027-03-14", "久万高原町", "久万公園グラウンド", "10:00"),
+        ("2027-03-21", "八幡浜市", "八幡浜市文化会館ゆめみかん", "10:00"),
+        ("2027-03-21", "西条市", "西条市総合体育館", "10:00"),
+        ("2027-03-21", "伊方町", "伊方町中央公民館", "10:00"),
+    )),
+    FUKUOKA_NOTICE: ("93b5bb821aac15c9d9a042bcd7a2160c7e60e82811e44f294121210b6c513135", "福岡県", (
+        ("2027-01-09", "福岡市博多区", "マリンメッセ福岡A館", "10:00〜15:00"),
+    )),
+}
+
+
+def official_pdf_events(today, end, previous):
+    events, checked, failures = [], 0, 0
+    for url, (digest, pref, entries) in OFFICIAL_PDFS.items():
+        active = [row for row in entries if today <= iso_day(row[0]) <= end]
+        if not active:
+            continue
+        try:
+            payload, final, _ = fetch(url, government, kinds={"application/pdf"}, limit=3_500_000)
+            if hashlib.sha256(payload).hexdigest() != digest or final != url:
+                raise CollectionError("official PDF edition needs review")
+            checked += 1
+        except CollectionError:
+            failures += 1
+            events.extend({**event, "sessions": sessions, "details": STALE_NOTE} for event in previous["events"]
+                          if event["official"] == url and (sessions := active_sessions(event["sessions"], today)))
+            continue
+        for day, town, venue, time in active:
+            title = ("福岡市" if url == FUKUOKA_NOTICE else town) + "消防出初式"
+            events.append({
+                "id": "pdf-" + hashlib.sha256((url + town).encode()).hexdigest()[:16],
+                "title": title, "municipality": town, "prefecture": pref, "venue": venue, "time": time,
+                "lat": None, "lng": None, "status": "scheduled",
+                "sessions": [{"start": day, "end": day}], "official": url, "verifiedOn": today.isoformat(),
+                "details": ("消防車・はしご車などの試乗は事前申込。参加条件は主催者の案内をご確認ください。"
+                            if url == FUKUOKA_NOTICE else "雨天時の会場や観覧条件は公式日程表をご確認ください。"),
+                "activities": ["vehicleRide"] if url == FUKUOKA_NOTICE else [],
+            })
+    return events, checked, failures
+
+
 def regional_calendar(today, end):
     doc, final = page(REGIONAL_LIST, government)
     year_header = next((el.text() for el in doc.walk({"h2", "h3"}) if re.search(r"令和[0-9]+年消防出初式日程", el.text())), "")
@@ -416,18 +479,20 @@ def collect(previous, now, *, full=False):
         raise CollectionError("previous snapshot is newer")
     tasks = {}
     since = datetime.fromisoformat(previous["generatedAt"]) if not full and previous["version"] == 2 else None
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         jobs = [pool.submit(catalog, today, end, since)]
-        jobs += [pool.submit(function, today, end) for function in (kawasaki, team, bosai)]
-        data_catalog, data_kawasaki, data_team, data_bosai = [job.result() for job in jobs]
+        jobs += [pool.submit(function, today, end) for function in (kawasaki, team, bosai, fire_calendar)]
+        organizer_job = pool.submit(organizer_notices)
+        data_catalog, data_kawasaki, data_team, data_bosai, fire_events = [job.result() for job in jobs]
+        organizer_events = organizer_job.result()
     data_catalog.checked += data_kawasaki.checked
     data_catalog.failures += data_kawasaki.failures
     data_catalog.leads.extend(data_kawasaki.leads)
     sources = {"municipalOpenData": data_catalog, "teamBousai": data_team, "bosaiPlus": data_bosai,
-               "organizerNotices": organizer_notices()}
+               "organizerNotices": organizer_events, "fireEventCalendar": fire_events}
     seen_sources = {}
     for event in previous["events"]:
-        if event["official"] == REGIONAL_LIST:
+        if event["official"] in {REGIONAL_LIST, *OFFICIAL_PDFS}:
             continue
         lead = organizer_lead(event)
         if overlaps(lead.sessions, today, end):
@@ -490,8 +555,13 @@ def collect(previous, now, *, full=False):
         sources["organizerNotices"].failures += 1
         regional_events = [{**event, "sessions": sessions, "details": STALE_NOTE} for event in previous["events"]
                            if event["official"] == REGIONAL_LIST and (sessions := active_sessions(event["sessions"], today))]
+    pdf_events, pdf_checked, pdf_failures = official_pdf_events(today, end, previous)
+    sources["organizerNotices"].checked += pdf_checked
+    sources["organizerNotices"].failures += pdf_failures
+    pdf_verified = sum(event["details"] != STALE_NOTE for event in pdf_events)
+    regional_count += pdf_verified
     events_by_fact = {}
-    for event in (*reviewed.values(), *regional_events):
+    for event in (*reviewed.values(), *regional_events, *pdf_events):
         event_key = title_key(event["title"])
         if re.search(r"出初(?:観閲)?式", event_key):
             name = event["municipality"]
@@ -504,7 +574,8 @@ def collect(previous, now, *, full=False):
     if len(events) > MAX_EVENTS:
         raise CollectionError("event listing exceeds supported size")
     published_urls = {event["official"] for event in events}
-    regional_published = sum(event["official"] == REGIONAL_LIST for event in events) if regional_count else 0
+    regional_published = sum(event["official"] in {REGIONAL_LIST, *OFFICIAL_PDFS} and event["details"] != STALE_NOTE
+                             for event in events) if regional_count else 0
     metrics = {}
     for source, result in sources.items():
         metrics[source] = {
