@@ -67,10 +67,10 @@
       "sha256": "1d839e9150d7d60a3c2cc503fcce50d3bb15915aa06dd606a01933a01759a6e4"
     },
     {
-      "bytes": 5117,
+      "bytes": 5146,
       "mime_type": "application/json",
       "path": "release-allowlist.json",
-      "sha256": "ba211d2c994d4bb81a55de210e43430324d2d7ae9ff17306f68e09c7006a9232"
+      "sha256": "ebcfa348a4cc27b5c8f539a8edb3d8fcc1ec2ffb9047aff8ca6261c395e0ff92"
     },
     {
       "bytes": 6111,
@@ -85,10 +85,10 @@
       "sha256": "bef24e1dac5b6900e2ec7bec306a86375ae289dfd106a444891cfc11de011125"
     },
     {
-      "bytes": 42849,
+      "bytes": 45131,
       "mime_type": "text/x-python",
       "path": "scripts/collect_events.py",
-      "sha256": "c9d4e1ad44e55c0780a938eb04706f4e9483923b729e010ff4ebd4c54c5683fa"
+      "sha256": "66cdfc31b552572b264e49c3168357ca36cfb7f2db90ba5467a48a5cfdd06ad2"
     },
     {
       "bytes": 9825,
@@ -127,16 +127,16 @@
       "sha256": "c257b01d51a2aea11239b3d534e0c188d95623e170584921ebaed08ff637ed84"
     },
     {
-      "bytes": 30454,
+      "bytes": 31112,
       "mime_type": "application/json",
       "path": "scripts/reviewed_event_venues.json",
-      "sha256": "d755d9e93ace37ae5d498b5e6604e825ce3923f1a1db365a82be13724a9bfb30"
+      "sha256": "aee262cba86399fa8b07ee03151aa72f0a2994960f19b6d76112aad784c86500"
     },
     {
-      "bytes": 16533,
+      "bytes": 19873,
       "mime_type": "text/x-python",
       "path": "scripts/test_event_collection.py",
-      "sha256": "0a870f9b1b3e04e880ebef17e9f0ed98d6597d8db0a738aea51f25a3d95b06cf"
+      "sha256": "915c1621a52c04f99451517101a8b8d1317541b3039763881854713668c85939"
     },
     {
       "bytes": 4878,
@@ -181,7 +181,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-05T10:12:56+00:00",
+  "generated_at_utc": "2026-12-05T12:06:24+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }

@@ -122,8 +122,7 @@ def labeled_fields(text):
         yield part
 
 
-def find_section(blocks, header):
-    found = []
+def section_fields(blocks, header, *, follow_inline=False):
     for index, (tag, text) in enumerate(blocks):
         for field in labeled_fields(text):
             match = header.search(field)
@@ -132,18 +131,21 @@ def find_section(blocks, header):
             remainder = field[match.end():].lstrip(":： ")
             if remainder in {"・会場", "・場所", "・会場等", "・開催場所"}:
                 remainder = ""
-            if remainder:
-                found.append(remainder)
-            if not remainder or len(remainder) < 5:
+            fields = [remainder] if remainder else []
+            if not remainder or len(remainder) < 5 or follow_inline:
                 for next_tag, value in blocks[index + 1:index + 9]:
                     if next_tag.startswith("h") or DATE_HEADER.search(value) or PLACE_HEADER.search(value) or CONTACT.search(value):
                         break
                     if re.search(r"^取材|^中止(?:判断|決定)|^受付締切|^申込|^資料提供", value):
                         break
-                    found.append(value)
-                    if tag not in {"h2", "h3", "h4", "dt"}:
+                    fields.append(value)
+                    if (follow_inline and len(remainder) >= 5) or tag not in {"h2", "h3", "h4", "dt"}:
                         break
-    return found
+            yield fields
+
+
+def find_section(blocks, header):
+    return [value for fields in section_fields(blocks, header) for value in fields]
 
 
 def found_sessions(blocks, hint, today, end):
@@ -280,34 +282,78 @@ def map_coordinates(doc, base, venue):
     return next(iter(matches)) if len(matches) == 1 else (None, None)
 
 
+def venue_address(value, pref, municipality):
+    value = re.sub(r"^(?:(?:住所|所在地)\s*[:：]?\s*|〒\s*[0-9]{3}-[0-9]{4}\s*)+", "", norm(value))
+    address = value.removeprefix(pref)
+    county_and_town = re.match(r"[一-龯ぁ-ヶ々]+郡(?=" + re.escape(municipality) + r")", address)
+    if county_and_town:
+        address = address[county_and_town.end():]
+    if (address.startswith(municipality) and re.fullmatch(r"[一-龯ぁ-ヶ々0-9ー−-]{5,65}", address)
+            and re.search(r"(?:[0-9]+-[0-9]+|[0-9]+番|[0-9]+$)", address)
+            and not re.search(r"お問い合わせ|自宅|個人宅|消防署内", address)):
+        return pref + address
+    return ""
+
+
+def address_key(address):
+    def chome(match):
+        tens, units = divmod(int(match[0]), 10)
+        digits = "一二三四五六七八九"
+        prefix = ((digits[tens - 1] if tens > 1 else "") + "十") if tens else ""
+        return prefix + (digits[units - 1] if units else "")
+
+    address = re.sub(r"(?<!\d)[1-9]\d?(?=丁目)", chome, address)
+    address = re.sub(r"(?<=\d)番地?(?=\d)", "-", address).replace("−", "-")
+    return re.sub(r"大字|字|(?<=\d)(?:番地?|号)$", "", address)
+
+
 def geocoded_venue(blocks, name, pref, town):
-    endpoint = "https://msearch.gsi.go.jp/address-search/AddressSearch"
     municipality_name = re.match(r"[^市]+市", town)
     municipality_name = municipality_name.group() if municipality_name else town
     if not municipality_name or municipality_name == "市区町村は公式案内":
         return None, None
-    for text in venue_strings(blocks):
-        if comparable_venue(name) not in comparable_venue(text):
+
+    # A line break inside a paragraph becomes a space. Separate paragraphs
+    # remain adjacent fields, and only within the same venue section.
+    name = norm(name)
+    adjacent = set()
+    for fields in section_fields(blocks, PLACE_HEADER, follow_inline=True):
+        for index, text in enumerate(fields):
+            if text.startswith(name + " "):
+                adjacent.add(text[len(name):].strip())
+            elif text == name and index + 1 < len(fields):
+                adjacent.add(fields[index + 1])
+    addresses = {address_key(address): address for value in sorted(adjacent)
+                 if (address := venue_address(value, pref, municipality_name))}
+    if len(addresses) > 1:
+        return None, None
+    endpoint = "https://msearch.gsi.go.jp/address-search/AddressSearch"
+    exact = bool(addresses)
+    if not exact:
+        values = (value for text in venue_strings(blocks) if comparable_venue(name) in comparable_venue(text)
+                  for value in re.findall(r"\(([^()]+)\)", norm(text)))
+        addresses = {address_key(address): address for value in values
+                     if (address := venue_address(value, pref, municipality_name))}
+    for key, address in addresses.items():
+        try:
+            payload, _, _ = fetch(endpoint + "?" + urlencode({"q": address}), government, query=True, limit=60_000)
+            positions = set()
+            for item in json.loads(payload):
+                title = norm(item["properties"]["title"])
+                if not title.startswith(pref):
+                    continue
+                lng, lat = item["geometry"]["coordinates"]
+                if not coordinates(lat, lng):
+                    continue
+                position = (round(lat, 5), round(lng, 5))
+                if not exact:
+                    if title.startswith(pref + municipality_name) and re.search(r"[0-9]+番", title):
+                        return position
+                elif address_key(venue_address(title, pref, municipality_name)) == key:
+                    positions.add(position)
+            return positions.pop() if len(positions) == 1 else (None, None)
+        except (CollectionError, KeyError, ValueError, TypeError):
             continue
-        variants = re.findall(r"\(([^()]+)\)", norm(text))
-        for value in variants:
-            address = value.removeprefix(pref)
-            if (not address.startswith(municipality_name) or not re.fullmatch(r"[一-龯ぁ-ヶ々0-9ー−-]{5,65}", address)
-                    or not re.search(r"(?:[0-9]+-[0-9]+|[0-9]+番|[0-9]+$)", address)
-                    or re.search(r"お問い合わせ|自宅|個人宅|消防署内", address)):
-                continue
-            try:
-                payload, _, _ = fetch(endpoint + "?" + urlencode({"q": pref + address}), government, query=True, limit=60_000)
-                candidates = json.loads(payload)
-                for item in candidates:
-                    label = norm(item["properties"]["title"])
-                    whole = item["geometry"]["coordinates"]
-                    if (label.startswith(pref + municipality_name) and re.search(r"[0-9]+番", label)
-                            and len(whole) == 2 and coordinates(whole[1], whole[0])):
-                        return round(whole[1], 5), round(whole[0], 5)
-            except (CollectionError, KeyError, ValueError, TypeError):
-                continue
-            return None, None
     return None, None
 
 
@@ -586,9 +632,10 @@ def collect(previous, now, *, full=False):
 
     def review(item):
         lead, prior = item
-        # A linked program notice can change while the parent page still
-        # responds 304. Recheck active notices so corrections get picked up.
+        # Re-read unlocated venues even if the notice has not changed, so an
+        # improved address parser can fill a pin for an already listed event.
         conditional = since if (prior and prior["status"] == "scheduled"
+                                and coordinates(prior["lat"], prior["lng"])
                                 and prior.get("verifiedOn") == previous["checkedOn"] and prior["details"] != STALE_NOTE) else None
         try:
             event = confirm(lead, prior, today, end, conditional)

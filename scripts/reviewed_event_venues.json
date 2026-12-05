@@ -886,5 +886,21 @@
     "lat": 34.259628,
     "lng": 133.200452,
     "positionSource": "https://cyberjapandata.gsi.go.jp/xyz/std/17/114032/52244.png"
+  },
+  "event-b174a5bea8f51173": {
+    "official": "https://www.city.sakata.lg.jp/bousai/syobokyukyu/syobooshirase/hureaiconcert.html",
+    "sessions": [
+      {
+        "start": "2027-02-06",
+        "end": "2027-02-06"
+      }
+    ],
+    "sourceVenue": "庄内町文化創造館「響ホール」",
+    "status": "scheduled",
+    "venue": "庄内町文化創造館「響ホール」",
+    "municipality": "庄内町",
+    "lat": 38.840111,
+    "lng": 139.897797,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%B1%B1%E5%BD%A2%E7%9C%8C%E5%BA%84%E5%86%85%E7%94%BA%E4%BD%99%E7%9B%AE%E5%AD%97%E4%BB%B2%E8%B0%B7%E5%9C%B0280"
   }
 }

@@ -5,10 +5,11 @@ import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from collect_events import (
     active_sessions, activities_for, apply_reviewed_changes, apply_reviewed_venues, comparable_venue, deduplicate, event_delta, event_status,
-    collect, confirm, found_sessions, official_content, organizer_lead, venue_from,
+    collect, confirm, found_sessions, geocoded_venue, official_content, organizer_lead, venue_from,
 )
 from event_changes import change_entry, pdf_program_rows, program_changes
 from event_feed import JAPAN, NOTE, safe_url, validate_feed
@@ -20,6 +21,50 @@ END = date(2027, 4, 3)
 
 
 class EventCollectionTests(unittest.TestCase):
+    def test_geocodes_address_below_venue_in_the_same_official_section(self):
+        match = {"properties": {"title": "山形県庄内町余目仲谷地２８０番地"},
+                 "geometry": {"coordinates": [139.897797, 38.840111]}}
+        examples = (
+            '<h3>会場</h3><p>響ホール<br>庄内町余目字仲谷地280</p>',
+            '<h3>会場</h3><p>響ホール</p><p>所在地：山形県東田川郡庄内町余目字仲谷地280</p>',
+            '<p>会場：響ホール</p><p>住所：庄内町余目字仲谷地280</p>',
+            '<p>会場：響ホール（庄内町余目字仲谷地280）</p>',
+        )
+        for example in examples:
+            with self.subTest(example=example):
+                doc = PageParser()
+                doc.feed('<main>' + example + '</main>')
+                with patch("collect_events.fetch", return_value=(json.dumps([match]), "", None)) as fetch:
+                    self.assertEqual(geocoded_venue(list(doc.root.text_blocks()), "響ホール", "山形県", "庄内町"),
+                                     (38.84011, 139.8978))
+                self.assertEqual(parse_qs(urlsplit(fetch.call_args.args[0]).query)["q"],
+                                 ["山形県庄内町余目字仲谷地280"])
+
+    def test_nearby_address_requires_a_venue_section_and_an_unambiguous_exact_match(self):
+        unrelated = [("h3", "会場"), ("p", "響ホール"), ("h3", "駐車場"), ("p", "庄内町余目字仲谷地280")]
+        with patch("collect_events.fetch") as fetch:
+            self.assertEqual(geocoded_venue(unrelated, "響ホール", "山形県", "庄内町"), (None, None))
+            fetch.assert_not_called()
+
+        match = {"properties": {"title": "山形県庄内町余目仲谷地280番地"},
+                 "geometry": {"coordinates": [139.897797, 38.840111]}}
+        different = {"properties": {"title": "山形県庄内町余目仲谷地281番地"},
+                     "geometry": {"coordinates": [139.898, 38.841]}}
+        duplicate = {**match, "geometry": {"coordinates": [139.899, 38.842]}}
+        blocks = [("h3", "会場"), ("p", "響ホール 庄内町余目字仲谷地280")]
+        for candidates in ([different], [match, duplicate]):
+            with patch("collect_events.fetch", return_value=(json.dumps(candidates), "", None)):
+                self.assertEqual(geocoded_venue(blocks, "響ホール", "山形県", "庄内町"), (None, None))
+
+    def test_nearby_address_matches_equivalent_chome_and_house_number_not_an_incomplete_result(self):
+        blocks = [("h3", "会場"), ("p", "市民会館"), ("p", "川崎市中原区上小田中6丁目22-5")]
+        complete = {"properties": {"title": "神奈川県川崎市中原区上小田中六丁目２２番５号"},
+                    "geometry": {"coordinates": [139.642227, 35.581436]}}
+        incomplete = {"properties": {"title": "神奈川県川崎市中原区上小田中六丁目２２番"},
+                      "geometry": {"coordinates": [139.6422, 35.5814]}}
+        with patch("collect_events.fetch", return_value=(json.dumps([incomplete, complete]), "", None)):
+            self.assertEqual(geocoded_venue(blocks, "市民会館", "神奈川県", "川崎市中原区"), (35.58144, 139.64223))
+
     def test_daily_collection_publishes_verified_before_after_with_the_announced_date(self):
         url = "https://www.city.fukuoka.lg.jp/example.html"
         event = {
