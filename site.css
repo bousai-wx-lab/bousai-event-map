@@ -370,7 +370,8 @@ dialog > p { font-size: .9rem; line-height: 1.65; }
 .calendar-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .calendar-sheet {
   --calendar-gutter: clamp(8px, 1.7cqi, 22px);
-  --calendar-row-height: clamp(66px, calc((100cqh - 40px) / 7), 112px);
+  --calendar-weekday-line: 1.0625rem;
+  --calendar-weekday-height: calc(var(--calendar-weekday-line) + 14px);
   width: min(100%, 1280px); margin-inline: auto;
   --calendar-marker-height: 26px;
   padding-inline: var(--calendar-gutter); padding-bottom: var(--calendar-gutter);
@@ -395,6 +396,8 @@ dialog > p { font-size: .9rem; line-height: 1.65; }
 .calendar-month + .calendar-month { margin-top: clamp(12px, 1.7cqi, 21px); }
 .calendar-month:last-child { min-height: calc(100cqh - 42px); }
 .calendar-grid {
+  --calendar-date-space: calc(100cqh - var(--calendar-gutter) - var(--calendar-weekday-height) - var(--calendar-marker-height) - 14px);
+  --calendar-row-height: clamp(66px, calc(var(--calendar-date-space) / var(--calendar-visible-weeks)), 150px);
   border-block: 1px solid #cfdbe0; border-radius: 8px; overflow: clip;
 }
 .calendar-month-marker {
@@ -407,7 +410,7 @@ dialog > p { font-size: .9rem; line-height: 1.65; }
 }
 .weekday {
   padding: 6px 2px; background: #f6f8fa; color: var(--calendar-subtle);
-  text-align: center; font-size: .75rem; font-weight: 500;
+  text-align: center; font-size: .75rem; font-weight: 500; line-height: var(--calendar-weekday-line);
 }
 .weekday.saturday { color: #365c84; }
 .weekday.sunday { color: #8d414a; }
@@ -472,7 +475,8 @@ dialog > p { font-size: .9rem; line-height: 1.65; }
 }
 
 @container (max-width: 540px) {
-  .calendar-sheet { --calendar-row-height: 61px; --calendar-marker-height: 23px; }
+  .calendar-sheet { --calendar-marker-height: 23px; }
+  .calendar-grid { --calendar-row-height: 61px; }
   .calendar-grid > .day { gap: 4px 2px; padding: 4px; }
   .calendar-grid > .day-holiday {
     grid-template-columns: minmax(0, 1fr); grid-template-areas: "date" "holiday" "count";

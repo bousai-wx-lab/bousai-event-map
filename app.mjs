@@ -724,6 +724,7 @@ function renderCalendar(results, bounds, selectedDay) {
     marker.append(heading);
 
     const grid = node("div", "calendar-grid");
+    grid.style.setProperty("--calendar-visible-weeks", Math.max(5, dates.length / 7));
     for (const [index, { date, inMonth, events: entries }] of dates.entries()) {
       if (inMonth) {
         grid.append(calendarDayCell(date, entries, index, selectedDay));
@@ -847,20 +848,29 @@ function syncCalendarMonthSelect() {
   get("next-month").disabled = month === lastCalendarMonth;
 }
 
-function trackCalendarScroll() {
-  calendarScrolledAt = performance.now();
-  if (calendarPreviewPinned) moveCalendarPreview();
-  else closeCalendarPreview();
-  const top = get("calendar-scroll").scrollTop;
+function syncCalendarVisibleMonth() {
+  if (get("calendar-panel").hidden) return;
+  const top = Math.max(0, get("calendar-weekdays").getBoundingClientRect().bottom);
+  const bottom = Math.min(window.innerHeight, get("calendar-scroll").getBoundingClientRect().bottom);
+  if (top >= bottom) return;
+  const changeLine = top + (bottom - top) / 4;
   let current = initialMonth;
-  for (const [month, start] of calendarMonthStarts) {
-    if (calendarMonthOffset(start) > top + 1) break;
+  for (const [month, section] of calendarMonthStarts) {
+    const firstRow = section.querySelector(".calendar-grid").getBoundingClientRect();
+    if (firstRow.top > changeLine + 1) break;
     current = month;
   }
   if (current !== state.calendarMonth) {
     state.calendarMonth = current;
     syncCalendarMonthSelect();
   }
+}
+
+function trackCalendarScroll() {
+  calendarScrolledAt = performance.now();
+  if (calendarPreviewPinned) moveCalendarPreview();
+  else closeCalendarPreview();
+  syncCalendarVisibleMonth();
 }
 
 function installCalendarControls() {
@@ -917,7 +927,10 @@ function installCalendarControls() {
     update();
     focusDay(date);
   });
-  window.addEventListener("resize", moveCalendarPreview);
+  window.addEventListener("resize", () => {
+    moveCalendarPreview();
+    syncCalendarVisibleMonth();
+  });
   window.addEventListener("scroll", moveCalendarPreview, true);
 }
 
