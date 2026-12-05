@@ -19,10 +19,10 @@
       "sha256": "dd7da54ffbfa75990a565ac5c64c882b1e5a2ed04550eb2ba141899ac0cf0416"
     },
     {
-      "bytes": 44685,
+      "bytes": 44532,
       "mime_type": "text/javascript",
       "path": "app.mjs",
-      "sha256": "b79b54b151e154d72bc0d6712f2d771e3a852fd25bd7765352e0641d43c6596b"
+      "sha256": "b15296defec10a7c500c8b485662804fdead0d4b8b90ad7ed6fd6bbec6c6fb38"
     },
     {
       "bytes": 42440,
@@ -151,10 +151,10 @@
       "sha256": "a99ee2a97a62ee1b7e100425081e9366fe15d610b2e4621c1ac49713387dbb66"
     },
     {
-      "bytes": 30117,
+      "bytes": 30061,
       "mime_type": "text/css",
       "path": "site.css",
-      "sha256": "c761cb3205b1a2de5cf41b354ad7714ed2fa5c6eea038acc7b4a6e849141ce02"
+      "sha256": "9a992ebe28495f12953cd2ce77060e6598ca094c7aef1f6da6596b8f8799b7ec"
     },
     {
       "bytes": 6142,
@@ -181,7 +181,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-05T09:56:21+00:00",
+  "generated_at_utc": "2026-12-05T10:12:56+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }

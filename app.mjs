@@ -5,9 +5,7 @@ import {
 import { calendarHoliday, holidayCoverage } from "./calendar-notes.mjs";
 
 const get = (id) => document.getElementById(id);
-const now = new Date();
-const today = japanToday(now);
-const tomorrow = japanToday(new Date(now.getTime() + 86_400_000));
+const today = japanToday();
 const initialMonth = today.slice(0, 7);
 let lastCalendarMonth = initialMonth;
 const mobile = window.matchMedia("(max-width: 780px)");
@@ -664,7 +662,6 @@ function calendarDayCell(date, entries, index, selectedDay) {
   day.disabled = date < today || (!isToday && !count && !holiday);
   day.dataset.date = date;
   day.setAttribute("aria-label", [shortDay(date) + "（" + weekdays[index % 7] + "）", isToday ? "今日" : "", count + "件", holiday].filter(Boolean).join("、"));
-  day.classList.toggle("day-tomorrow", date === tomorrow);
   day.classList.toggle("day-holiday", Boolean(holiday));
   day.classList.toggle("day-selected", date === selectedDay);
 
