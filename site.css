@@ -376,7 +376,7 @@ dialog > p { font-size: .9rem; line-height: 1.65; }
   padding-inline: var(--calendar-gutter); padding-bottom: var(--calendar-gutter);
 }
 .calendar-month-title {
-  letter-spacing: .02em; font-size: clamp(1.01rem, 2.2vw, 1.4rem);
+  letter-spacing: .02em; font-size: clamp(1.14rem, 2.55vw, 1.65rem);
   font-weight: 580; line-height: 1.25; white-space: nowrap;
 }
 .calendar-month-year { margin-right: 5px; color: var(--calendar-subtle); font-size: .74em; font-weight: 450; }
@@ -403,7 +403,7 @@ dialog > p { font-size: .9rem; line-height: 1.65; }
 }
 .calendar-month-marker h3 {
   align-self: center; padding-inline: clamp(5px, .9cqi, 12px);
-  font-size: .85rem; font-weight: 600; line-height: 1; white-space: nowrap;
+  font-size: 1rem; font-weight: 600; line-height: 1; white-space: nowrap;
 }
 .weekday {
   padding: 6px 2px; background: #f6f8fa; color: var(--calendar-subtle);
@@ -485,10 +485,10 @@ dialog > p { font-size: .9rem; line-height: 1.65; }
   .day-count { min-width: 25px; padding-inline: 3px; font-size: .7rem; }
 }
 @media (max-width: 430px) {
-  .calendar-head { gap: 5px; }
-  .calendar-heading { gap: 6px; }
+  .calendar-head { gap: 5px; padding-inline: 8px; }
+  .calendar-heading { gap: 5px; }
   .calendar-head select, .calendar-head button { font-size: .81rem; }
   .calendar-head select, .calendar-head #calendar-today { padding-inline: 4px; }
   .calendar-month-arrows button { width: 36px; font-size: 1.22rem; }
-  .calendar-navigation { gap: 6px; }
+  .calendar-navigation { gap: 5px; }
 }
