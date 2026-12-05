@@ -22,7 +22,7 @@
       "bytes": 44685,
       "mime_type": "text/javascript",
       "path": "app.mjs",
-      "sha256": "9907c4a7f49f014ed6bf827670b10eb5606d2db8055b3a2013a454fbd1d6d159"
+      "sha256": "b79b54b151e154d72bc0d6712f2d771e3a852fd25bd7765352e0641d43c6596b"
     },
     {
       "bytes": 42440,
@@ -181,7 +181,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-05T09:48:15+00:00",
+  "generated_at_utc": "2026-12-05T09:56:21+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }

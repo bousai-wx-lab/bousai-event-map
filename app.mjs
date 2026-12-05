@@ -853,7 +853,7 @@ function syncCalendarVisibleMonth() {
   const top = Math.max(0, get("calendar-weekdays").getBoundingClientRect().bottom);
   const bottom = Math.min(window.innerHeight, get("calendar-scroll").getBoundingClientRect().bottom);
   if (top >= bottom) return;
-  const changeLine = top + (bottom - top) / 4;
+  const changeLine = top + (bottom - top) / 3;
   let current = initialMonth;
   for (const [month, section] of calendarMonthStarts) {
     const firstRow = section.querySelector(".calendar-grid").getBoundingClientRect();
