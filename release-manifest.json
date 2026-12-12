@@ -1,10 +1,10 @@
 {
   "files": [
     {
-      "bytes": 6212,
+      "bytes": 6209,
       "mime_type": "application/yaml",
       "path": ".github/workflows/privacy-gate.yml",
-      "sha256": "9b9a9ae1be6206e2a46a20f81b8b2ecc6bc006e0bc25eeffcd585fdb61ce2abc"
+      "sha256": "347440f913cb18f0e7e427aad71c03f391838a4b09cde95f23a0b54ff404545c"
     },
     {
       "bytes": 546,
@@ -121,10 +121,10 @@
       "sha256": "05cf2b7e6fe2a6faf34e376b076770eb9f91e6158dd4c67d422be5c03148690a"
     },
     {
-      "bytes": 1427,
+      "bytes": 3086,
       "mime_type": "text/plain",
       "path": "scripts/requirements-pdf.txt",
-      "sha256": "9d7fdca88f5b39505a57bdebe3cb3c1d0a34895047006711fd34cd1956df5966"
+      "sha256": "0024a47d0a1705d092f7e0f0941e7d48faea0b60d1384459af78d66d28c88878"
     },
     {
       "bytes": 962,
@@ -187,7 +187,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-12T01:30:25+00:00",
+  "generated_at_utc": "2026-12-12T01:32:38+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }

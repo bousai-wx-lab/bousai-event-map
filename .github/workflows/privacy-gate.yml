@@ -91,7 +91,7 @@ jobs:
           collector=python3
           if [ "$KEEP_CURRENT_FEED" != "true" ]; then
             pdf_env="$RUNNER_TEMP/event-pdf"
-            python3.12 -m venv "$pdf_env"
+            python3 -m venv "$pdf_env"
             collector="$pdf_env/bin/python"
             "$collector" -m pip --disable-pip-version-check install --require-hashes --only-binary=:all: -r scripts/requirements-pdf.txt
           fi
