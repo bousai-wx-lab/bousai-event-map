@@ -983,7 +983,7 @@ function installControls() {
   get("event-query").addEventListener("input", event => { if (!event.isComposing) update(); });
   get("event-query").addEventListener("compositionend", () => update());
   get("area-query").addEventListener("input", findArea);
-  get("about-open").addEventListener("click", () => get("about-dialog").showModal());
+  document.querySelector("button#about-open")?.addEventListener("click", () => get("about-dialog").showModal());
   const dialog = get("filter-dialog");
   for (const control of document.querySelectorAll("[data-filter-section]")) {
     control.addEventListener("click", () => {
