@@ -22,6 +22,7 @@ EXCLUDED = frozenset({
     "release-manifest.json",
     "scripts/build_release_manifest.py",
     "scripts/collect_events.py",
+    "scripts/ehime_schedule.py",
     "scripts/event_changes.py",
     "scripts/event_feed.py",
     "scripts/event_sources.py",

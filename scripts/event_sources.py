@@ -32,7 +32,7 @@ DATE_PATTERN = re.compile(
     r"(?:(?:(20\d{2})年?[/\.\-]?|令和\s*(\d{1,2}|元)年)\s*)?"
     r"(1[0-2]|0?[1-9])\s*([月/\.\-])\s*(3[01]|[12]\d|0?[1-9])(日|(?![\d]))"
 )
-DATE_HEADER = re.compile(r"^(?:[0-9]+[.、)）]\s*|【[^】]{0,15}】\s*)?(?:開催(?:日(?:時|程)?|時間|期間)|実施(?:日(?:時|程)?|時間|期間)|(?:訓練|イベント)?日時|日程|とき|期日|日時・会場|日 時|日付|月日|開催予定日|イベント日時|実施日程)(?=$|[・：: 　\d（(令])")
+DATE_HEADER = re.compile(r"^(?:[0-9]+[.、)）]\s*|【[^】]{0,15}】\s*)?(?:開催(?:日(?:時|程)?|時間|期間)|実施(?:日(?:時|程)?|時間|期間)|(?:訓練|イベント)?日時|日程|とき|期日|日時・会場|日 時|日付|月日|開催予定日|イベント日時|実施日程|期間(?=$|[:：]))(?=$|[・：: 　\d（(令])")
 PLACE_HEADER = re.compile(r"^(?:[0-9]+[.、)）]\s*|【[^】]{0,15}】\s*)?(?:開催(?:場所|会場)|実施(?:場所|会場)|訓練会場|会場|場所|場 所|ところ|施設名|開催地)(?=$|[：: 　])")
 REGIONS = (
     "hokkaido aomori iwate miyagi akita yamagata fukushima ibaraki tochigi gunma saitama chiba tokyo kanagawa "
@@ -242,11 +242,11 @@ def dates(value, hint, *, allow_partial=True):
         if index:
             before, _, prior_end = matches[index - 1]
             offset = value[prior_end:start_pos]
-            if day >= before and re.fullmatch(r"\s*(?:[（(][月火水木金土日祝・ ]+[）)]\s*)?(?:〜|~|～|から|–|－)\s*", offset):
+            if day >= before and re.fullmatch(r"\s*(?:[（(](?:[月火水木金土日](?:曜日?)?|祝|・| )+[）)]\s*)?(?:〜|~|～|から|–|－)\s*", offset):
                 sessions[-1] = (sessions[-1][0], day)
                 continue
         tail = value[end_pos:(matches[index + 1][1] if index + 1 < len(matches) else len(value))]
-        abbreviated = re.match(r"\s*(?:[（(][月火水木金土日祝・ ]+[）)]\s*)?(?:〜|~|～|から)\s*(3[01]|[12]\d|0?[1-9])日", tail)
+        abbreviated = re.match(r"\s*(?:[（(](?:[月火水木金土日](?:曜日?)?|祝|・| )+[）)]\s*)?(?:〜|~|～|から)\s*(3[01]|[12]\d|0?[1-9])日", tail)
         if abbreviated:
             try:
                 finish = day.replace(day=int(abbreviated.group(1)))

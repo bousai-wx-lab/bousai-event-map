@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from ehime_schedule import schedule_entries
 from event_changes import (
     PROGRAMS, change_documents, change_entry, compared_changes, merge_changes, pdf_program_rows, program_changes, status_change,
 )
@@ -125,6 +126,13 @@ def labeled_fields(text):
 def section_fields(blocks, header, *, follow_inline=False):
     for index, (tag, text) in enumerate(blocks):
         for field in labeled_fields(text):
+            if field.rstrip(":：") == "期間":
+                # Ignore a generic period nested under a registration or application heading.
+                parent = next((value for kind, value in reversed(blocks[:index])
+                               if kind in {"h1", "h2", "h3", "h4", "dt", "th"}
+                               and (not tag.startswith("h") or kind.startswith("h") and kind < tag)), "")
+                if re.search(r"申込|申し込|募集|受付|応募", parent):
+                    continue
             match = header.search(field)
             if not match:
                 continue
@@ -157,7 +165,6 @@ def found_sessions(blocks, hint, today, end):
     for start, finish in sorted(found):
         if not overlaps([(start, finish)], today, end):
             continue
-        start = max(start, today)
         if trimmed and start <= trimmed[-1][1]:
             trimmed[-1] = (trimmed[-1][0], max(trimmed[-1][1], finish))
         else:
@@ -187,24 +194,47 @@ def venue_from(blocks):
     return ""
 
 
+def clock_time(match):
+    period, hour, minutes, ja_minutes = match.groups()
+    hour, minute = int(hour), int(minutes or ja_minutes or 0)
+    if period and not 1 <= hour <= 12:
+        return None
+    if period:
+        hour = hour % 12 + (12 if period == "午後" else 0)
+    return f"{hour:02d}:{minute:02d}" if hour < 24 and minute < 60 else None
+
+
 def time_from(blocks):
-    for info in find_section(blocks, DATE_HEADER):
-        times = []
-        for match in TIME.finditer(info):
-            period, hour, minutes, ja_minutes = match.groups()
-            hour, minute = int(hour), int(minutes or ja_minutes or 0)
-            if period == "午後" and hour < 12:
-                hour += 12
-            elif period == "午前" and hour == 12:
-                hour = 0
-            if 0 <= hour <= 23 and 0 <= minute <= 59:
-                times.append((f"{hour:02d}:{minute:02d}", match.start(), match.end()))
-        if times:
-            first, _, end = times[0]
-            if len(times) == 2 and re.fullmatch(r"\s*(?:から|〜|～|~|－|–)\s*", info[end:times[1][1]]) and first <= times[1][0]:
-                return first + "〜" + times[1][0]
-            if len(times) == 1 and not re.search(r"開場|受付|集合|締切", info):
-                return first
+    for fields in section_fields(blocks, DATE_HEADER):
+        times_by_role = {}
+        interval = single = ""
+        for info in dict.fromkeys(fields):
+            matches = list(TIME.finditer(info))
+            values = [clock_time(match) for match in matches]
+            if not values or not all(values):
+                continue
+            for index, match in enumerate(matches):
+                after = info[match.end():matches[index + 1].start() if index + 1 < len(matches) else len(info)]
+                role = re.match(r"(?:から)?(入場|開場|開演)", after.strip())
+                if role and role[1]:
+                    times_by_role.setdefault(role[1], set()).add(values[index])
+            if len(values) == 2 and values[0] <= values[1]:
+                between = info[matches[0].end():matches[1].start()].strip()
+                # Some notices repeat the same full date before the closing time.
+                between = re.sub(r"(?<=から)\s*(?:20\d{2}年|令和\d+年)\d+月\d+日(?:\([^)]{1,5}\))?\s*$", "", between)
+                if between in {"から", "〜", "～", "~", "－", "–"}:
+                    interval = values[0] + "〜" + values[1]
+            elif len(values) == 1 and not re.search(r"入場|開場|受付|集合|締切", info):
+                single = single or values[0]
+        if all(len(options) == 1 for options in times_by_role.values()):
+            roles = {role: next(iter(values)) for role, values in times_by_role.items()}
+            admission = roles.get("入場") or roles.get("開場")
+            if admission and roles.get("開演") and admission <= roles["開演"]:
+                return f"{admission}入場・{roles['開演']}開演"
+            if interval and roles.get("開場"):
+                return interval + "（" + roles["開場"] + "開場）"
+        if interval or single:
+            return interval or single
     return "開催時間は主催者案内へ"
 
 
@@ -365,28 +395,6 @@ REGIONAL_LIST = "https://www.pref.chiba.lg.jp/kc-toukatsu/toukatsu/dezomeshiki.h
 EHIME_SCHEDULE = "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf"
 FUKUOKA_NOTICE = "https://www.city.fukuoka.lg.jp/shisei/kouhou-hodo/hodo-happyo/2026/documents/261117reiwa9nenshobodezomeshiki.pdf"
 OFFICIAL_PDFS = {
-    EHIME_SCHEDULE: ("a5d3428fa6dd5cf089b0cc0453734474c4a43172a5108bc1ba99e91a3424efbe", "愛媛県", (
-        ("2027-01-10", "松前町", "松前公園多目的広場", "10:00"),
-        ("2027-01-17", "伊予市", "潮風みどりの広場", "10:00"),
-        ("2027-01-17", "愛南町", "愛南町御荘文化センター", "10:00"),
-        ("2027-01-24", "四国中央市", "しこちゅ～ホール", "09:30"),
-        ("2027-01-24", "松山市", "松山市民会館・城山公園", "一般観閲は10:55から"),
-        ("2027-01-31", "鬼北町", "鬼北総合公園体育館", "09:00"),
-        ("2027-02-07", "西予市", "西予市宇和文化会館", "10:30"),
-        ("2027-02-14", "松野町", "森の国ドーム（予定）", "09:30"),
-        ("2027-02-21", "内子町", "内子町共生館", "10:30"),
-        ("2027-02-28", "上島町", "弓削港 物揚場", "10:10"),
-        ("2027-02-28", "宇和島市", "コスモスホール三間（予定）", "10:00"),
-        ("2027-02-28", "新居浜市", "山根市民グラウンド", "09:00"),
-        ("2027-03-07", "東温市", "東温市総合公園 多目的広場", "09:30"),
-        ("2027-03-13", "大洲市", "五郎大橋上流河川敷グラウンド", "09:30"),
-        ("2027-03-13", "砥部町", "砥部町中央公民館", "10:00"),
-        ("2027-03-14", "今治市", "今治市営補助グラウンド", "09:00"),
-        ("2027-03-14", "久万高原町", "久万公園グラウンド", "10:00"),
-        ("2027-03-21", "八幡浜市", "八幡浜市文化会館ゆめみかん", "10:00"),
-        ("2027-03-21", "西条市", "西条市総合体育館", "10:00"),
-        ("2027-03-21", "伊方町", "伊方町中央公民館", "10:00"),
-    )),
     FUKUOKA_NOTICE: ("93b5bb821aac15c9d9a042bcd7a2160c7e60e82811e44f294121210b6c513135", "福岡県", (
         ("2027-01-09", "福岡市博多区", "マリンメッセ福岡A館", "10:00〜15:00"),
     )),
@@ -395,29 +403,42 @@ OFFICIAL_PDFS = {
 
 def official_pdf_events(today, end, previous):
     events, checked, failures = [], 0, 0
-    for url, (digest, pref, entries) in OFFICIAL_PDFS.items():
-        active = [row for row in entries if today <= iso_day(row[0]) <= end]
-        if not active:
-            continue
+    for url in (EHIME_SCHEDULE, *OFFICIAL_PDFS):
+        if url == EHIME_SCHEDULE:
+            pref, active = "愛媛県", []
+        else:
+            digest, pref, entries = OFFICIAL_PDFS[url]
+            active = [(*row, "消防車・はしご車などの試乗は事前申込。参加条件は主催者の案内をご確認ください。")
+                      for row in entries if today <= iso_day(row[0]) <= end]
+            if not active:
+                continue
         try:
             payload, final, _ = fetch(url, government, kinds={"application/pdf"}, limit=3_500_000)
-            if hashlib.sha256(payload).hexdigest() != digest or final != url:
+            if final != url:
+                raise CollectionError("unexpected schedule URL")
+            if url != EHIME_SCHEDULE and hashlib.sha256(payload).hexdigest() != digest:
                 raise CollectionError("official PDF edition needs review")
-            checked += 1
         except CollectionError:
             failures += 1
             events.extend({**event, "sessions": sessions, "details": STALE_NOTE} for event in previous["events"]
                           if event["official"] == url and (sessions := active_sessions(event["sessions"], today)))
             continue
-        for day, town, venue, time in active:
+        if url == EHIME_SCHEDULE:
+            try:
+                active = [row for row in schedule_entries(payload) if today <= iso_day(row[0]) <= end]
+            except CollectionError:
+                print("::warning::Ehime schedule layout needs review. Unverified rows withheld.")
+                failures += 1
+                continue
+        checked += 1
+        for day, town, venue, time, details in active:
             title = ("福岡市" if url == FUKUOKA_NOTICE else town) + "消防出初式"
             events.append({
                 "id": "pdf-" + hashlib.sha256((url + town).encode()).hexdigest()[:16],
                 "title": title, "municipality": town, "prefecture": pref, "venue": venue, "time": time,
                 "lat": None, "lng": None, "status": "scheduled",
                 "sessions": [{"start": day, "end": day}], "official": url, "verifiedOn": today.isoformat(),
-                "details": ("消防車・はしご車などの試乗は事前申込。参加条件は主催者の案内をご確認ください。"
-                            if url == FUKUOKA_NOTICE else "雨天時の会場や観覧条件は公式日程表をご確認ください。"),
+                "details": details,
                 "activities": ["vehicleRide"] if url == FUKUOKA_NOTICE else [],
             })
     return events, checked, failures
@@ -455,7 +476,7 @@ def regional_calendar(today, end):
 
 
 def active_sessions(sessions, today):
-    return [{"start": max(iso_day(session["start"]), today).isoformat(), "end": session["end"]}
+    return [dict(session)
             for session in sessions if iso_day(session["end"]) >= today]
 
 
@@ -502,14 +523,62 @@ def record_changes(doc, title, blocks, latest_status, event, prior, today, *, ve
             event["changes"] = changes
 
 
+class RestrictedEvent(CollectionError):
+    """The notice excludes visitors and supplies no identifiable public program."""
+
+
+def visitor_programs(blocks):
+    # Only program-specific restrictions can coexist with a public itinerary.
+    restricted = r"(?:屋内式典|式典会場|式典).{0,18}(?:入場できません|入場不可|関係者のみ|団員のみ)"
+    if not any(re.search(restricted, text) for _, text in blocks):
+        return []
+    programs = []
+    current = False
+    for index, (tag, text) in enumerate(blocks):
+        if tag.startswith("h"):
+            current = bool(DATE_HEADER.match(text.strip("<>")))
+        elif DATE_HEADER.match(text):
+            current = True
+        if not current:
+            continue
+        row = re.fullmatch(r"[〇○●・]?\s*(キッズコーナー|部隊行進|車両行進|放水訓練|一斉放水|一般観覧|一般公開|車両展示):\s*(.+)", text)
+        if not row:
+            continue
+        label, value = row.groups()
+        match = TIME.match(value)
+        if not match or not (start := clock_time(match)):
+            continue
+        remainder = re.sub(r"^\s*(?:頃)?\s*(?:~|〜|から)?\s*", "", value[match.end():])
+        finish = TIME.match(remainder)
+        when = start
+        if finish:
+            until = clock_time(finish)
+            if not until or until < start:
+                continue
+            when += "〜" + until
+            remainder = remainder[finish.end():].strip()
+        venue = clean_text(remainder, 60)
+        if not venue or PRIVATE_TEXT.search(venue) or not re.search(VENUE_KIND.pattern + "|道路|市道|河川敷", venue):
+            continue
+        following = blocks[index + 1][1] if index + 1 < len(blocks) else ""
+        if re.search(r"中止|延期|入場不可|入場できません|関係者のみ", value) or (
+                following.startswith("※") and re.search(r"中止|延期|入場不可|入場できません|関係者のみ", following)):
+            continue
+        programs.append((start, label, when, venue))
+    if not programs:
+        raise RestrictedEvent("no confirmed visitor venue")
+    return sorted(set(programs))
+
+
 def confirm(lead, prior, today, end, since=None):
     hint = min((start for start, _ in lead.sessions), key=lambda day: abs((day - today).days), default=today)
     doc, final = page(lead.url, government, since=since)
     title, blocks = official_content(doc, lead.title)
     if not title:
         return None
-    if any(NOT_PUBLIC.search(text) for _, text in blocks):
-        return None
+    programs = visitor_programs(blocks)
+    if any(NOT_PUBLIC.search(text) and not (programs and "式典" in text) for _, text in blocks):
+        raise RestrictedEvent("visitors excluded")
     latest_status = event_status(title, blocks)
     status = latest_status
     if (prior and prior["status"] in {"cancelled", "postponed", "changed"} and status == "scheduled"
@@ -538,10 +607,15 @@ def confirm(lead, prior, today, end, since=None):
     official_venue = venue = venue_from(amended_fields(blocks, PLACE_HEADER) or blocks)
     if not pref:
         return None
-    town = lead.municipality or municipality(venue, pref)
+    if programs:
+        official_venue = venue = "／".join(label + "：" + place for _, label, _, place in programs)
+    town = lead.municipality
+    if not town or town == "市区町村は公式案内":
+        town = municipality(programs[0][3] if programs else venue, pref)
     town = town if town and clean_text(town, 50) else "市区町村は公式案内"
     if prior:
-        town = prior["municipality"]
+        if prior["municipality"] != "市区町村は公式案内":
+            town = prior["municipality"]
         if not venue:
             venue = prior["venue"]
     if not venue:
@@ -556,7 +630,7 @@ def confirm(lead, prior, today, end, since=None):
         venue = prior["venue"]
     elif lead.venue and comparable_venue(venue) == comparable_venue(lead.venue) and coordinates(lead.lat, lead.lng):
         lat, lng = round(lead.lat, 5), round(lead.lng, 5)
-    elif venue != LOCATION_UNKNOWN:
+    elif venue != LOCATION_UNKNOWN and not programs:
         lat, lng = map_coordinates(doc, final, venue)
         if lat is None:
             lat, lng = geocoded_venue(blocks, venue, pref, town)
@@ -567,6 +641,8 @@ def confirm(lead, prior, today, end, since=None):
     if prior and status == "scheduled" and not tags:
         tags = prior["activities"]
     official_time = time = time_from(revised_dates or blocks)
+    if programs:
+        official_time = time = "・".join(when + label for _, label, when, _ in programs)
     if time == "開催時間は主催者案内へ" and prior and status == prior["status"] and sessions == lead.sessions:
         time = prior["time"]
     details = prior["details"] if prior and status == prior["status"] == "scheduled" and prior["details"] != STALE_NOTE else NOTE
@@ -579,7 +655,23 @@ def confirm(lead, prior, today, end, since=None):
         "time": time, "activities": tags, "details": details, "status": status, "official": final,
         "verifiedOn": today.isoformat(),
     }
-    record_changes(doc, title, blocks, latest_status, event, prior, today, venue=official_venue, time=official_time)
+    comparison = prior
+    if prior and latest_status == "scheduled":
+        # Recovering a restricted ceremony or the clipped start of an ongoing
+        # exhibition corrects our listing, not the organizer's announcement.
+        extended = (len(event["sessions"]) == len(prior["sessions"]) == 1
+                    and event["sessions"][0]["end"] == prior["sessions"][0]["end"]
+                    and event["sessions"][0]["start"] < prior["sessions"][0]["start"] <= today.isoformat())
+        recovered_range = (len(event["sessions"]) == len(prior["sessions"]) == 1
+                           and event["sessions"][0]["start"] <= today.isoformat()
+                           and event["sessions"][0]["end"] == prior["sessions"][0]["start"] == prior["sessions"][0]["end"])
+        if extended or recovered_range:
+            comparison = {**prior, "sessions": event["sessions"]}
+        if programs:
+            old_place = prior["venue"].replace("（地図のピン）", "")
+            if old_place in {venue_from(blocks), venue}:
+                official_venue = ""
+    record_changes(doc, title, blocks, latest_status, event, comparison, today, venue=official_venue, time=official_time)
     return event
 
 
@@ -610,7 +702,7 @@ def collect(previous, now, *, full=False):
                "organizerNotices": organizer_events, "fireEventCalendar": fire_events}
     seen_sources = {}
     for event in previous["events"]:
-        if event["official"] in {REGIONAL_LIST, *OFFICIAL_PDFS}:
+        if event["official"] in {REGIONAL_LIST, EHIME_SCHEDULE, *OFFICIAL_PDFS}:
             continue
         lead = organizer_lead(event)
         if overlaps(lead.sessions, today, end):
@@ -636,11 +728,16 @@ def collect(previous, now, *, full=False):
         # improved address parser can fill a pin for an already listed event.
         conditional = since if (prior and prior["status"] == "scheduled"
                                 and coordinates(prior["lat"], prior["lng"])
+                                and not ("展示" in prior["title"] and len(lead.sessions) == 1
+                                         and lead.sessions[0][0] == lead.sessions[0][1])
+                                and prior["time"] != "開催時間は主催者案内へ"
                                 and prior.get("verifiedOn") == previous["checkedOn"] and prior["details"] != STALE_NOTE) else None
         try:
             event = confirm(lead, prior, today, end, conditional)
             if event:
                 return event, True
+        except RestrictedEvent:
+            return None, False
         except NotModified:
             return prior, True
         except (CollectionError, ValueError, TypeError, RecursionError):
@@ -686,7 +783,7 @@ def collect(previous, now, *, full=False):
     if len(events) > MAX_EVENTS:
         raise CollectionError("event listing exceeds supported size")
     published_urls = {event["official"] for event in events}
-    regional_published = sum(event["official"] in {REGIONAL_LIST, *OFFICIAL_PDFS} and event["details"] != STALE_NOTE
+    regional_published = sum(event["official"] in {REGIONAL_LIST, EHIME_SCHEDULE, *OFFICIAL_PDFS} and event["details"] != STALE_NOTE
                              for event in events) if regional_count else 0
     metrics = {}
     for source, result in sources.items():

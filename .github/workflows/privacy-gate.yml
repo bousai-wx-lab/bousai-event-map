@@ -91,11 +91,9 @@ jobs:
           collector=python3
           if [ "$KEEP_CURRENT_FEED" != "true" ]; then
             pdf_env="$RUNNER_TEMP/event-pdf"
-            if python3 -m venv "$pdf_env" && "$pdf_env/bin/python" -m pip --disable-pip-version-check install --require-hashes --no-deps --only-binary=:all: -r scripts/requirements-pdf.txt; then
-              collector="$pdf_env/bin/python"
-            else
-              echo 'PDF text extraction unavailable; using verified HTML notices'
-            fi
+            python3.12 -m venv "$pdf_env"
+            collector="$pdf_env/bin/python"
+            "$collector" -m pip --disable-pip-version-check install --require-hashes --only-binary=:all: -r scripts/requirements-pdf.txt
           fi
           "$collector" scripts/collect_events.py "${args[@]}"
       - name: Package only allowlisted bytes and independently verify the archive

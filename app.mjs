@@ -535,7 +535,9 @@ function drawMarkers() {
     const popup = node("div");
     popup.append(node("strong", "", event.title));
     if (statusLabels[event.status]) popup.append(node("p", "event-cancelled", statusLabels[event.status]));
-    popup.append(node("p", "", sessionDates(event) + " " + event.venue), officialLink(event));
+    popup.append(node("p", "", sessionDates(event) + " " + event.time), node("p", "", event.venue));
+    if (event.details?.includes("雨天時 ")) popup.append(node("p", "", event.details));
+    popup.append(officialLink(event));
     marker.bindPopup(popup, { maxWidth: 250 });
     marker.on("popupopen", () => selectEvent(event.id));
     markers.addLayer(marker);
@@ -634,6 +636,7 @@ function openCalendarPreview(anchor, date, entries, holiday, pin = false) {
     if (statusLabels[event.status]) item.append(node("span", "event-cancelled", statusLabels[event.status]));
     if (event.time) item.append(node("small", "", event.time));
     item.append(node("small", "", eventPlace(event)));
+    if (event.details?.includes("雨天時 ")) item.append(node("small", "", event.details));
     return item;
   }));
   get("calendar-preview-empty").hidden = entries.length > 0;

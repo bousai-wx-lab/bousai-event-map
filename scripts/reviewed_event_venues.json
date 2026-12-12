@@ -575,9 +575,9 @@
         "end": "2027-01-24"
       }
     ],
-    "sourceVenue": "しこちゅ～ホール",
+    "sourceVenue": "しこちゅ～ホール（四国中央市市民文化ホール）",
     "status": "scheduled",
-    "venue": "しこちゅ～ホール",
+    "venue": "しこちゅ～ホール（四国中央市市民文化ホール）",
     "municipality": "四国中央市",
     "lat": 33.986864,
     "lng": 133.575131,
@@ -591,9 +591,9 @@
         "end": "2027-01-24"
       }
     ],
-    "sourceVenue": "松山市民会館・城山公園",
+    "sourceVenue": "松山市民会館 中ホール、松山市堀之内 城山公園",
     "status": "scheduled",
-    "venue": "松山市民会館・城山公園",
+    "venue": "松山市民会館 中ホール、松山市堀之内 城山公園",
     "municipality": "松山市",
     "lat": 33.841993,
     "lng": 132.761854,
@@ -639,12 +639,12 @@
         "end": "2027-02-14"
       }
     ],
-    "sourceVenue": "森の国ドーム（予定）",
+    "sourceVenue": "松野中学校体育館",
     "status": "scheduled",
-    "venue": "森の国ドーム（予定）",
+    "venue": "松野中学校体育館",
     "municipality": "松野町",
-    "lat": 33.226034,
-    "lng": 132.704712,
+    "lat": 33.23354,
+    "lng": 132.713361,
     "positionSource": "https://hinanmap.gsi.go.jp/hinanjocp/defaultFtpData/csv/38484_2.csv"
   },
   "event-c61e9b2b288d26c3": {
@@ -667,8 +667,8 @@
     "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
     "sessions": [
       {
-        "start": "2027-02-28",
-        "end": "2027-02-28"
+        "start": "2027-03-07",
+        "end": "2027-03-07"
       }
     ],
     "sourceVenue": "山根市民グラウンド",
@@ -687,9 +687,9 @@
         "end": "2027-02-28"
       }
     ],
-    "sourceVenue": "コスモスホール三間（予定）",
+    "sourceVenue": "コスモスホール三間",
     "status": "scheduled",
-    "venue": "コスモスホール三間（予定）",
+    "venue": "コスモスホール三間",
     "municipality": "宇和島市",
     "lat": 33.286493,
     "lng": 132.60608,
@@ -715,13 +715,13 @@
     "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
     "sessions": [
       {
-        "start": "2027-03-13",
-        "end": "2027-03-13"
+        "start": "2027-03-07",
+        "end": "2027-03-07"
       }
     ],
-    "sourceVenue": "五郎大橋上流河川敷グラウンド",
+    "sourceVenue": "大洲市若宮 五郎大橋上流河川敷グラウンド",
     "status": "scheduled",
-    "venue": "五郎大橋上流河川敷グラウンド",
+    "venue": "大洲市若宮 五郎大橋上流河川敷グラウンド",
     "municipality": "大洲市",
     "lat": 33.522749,
     "lng": 132.546226,
@@ -747,8 +747,8 @@
     "official": "https://www.ehime-syokyou119.jp/renew/wp-content/themes/ehime119/common/docs/schedule/dezome-list.pdf",
     "sessions": [
       {
-        "start": "2027-03-21",
-        "end": "2027-03-21"
+        "start": "2027-03-14",
+        "end": "2027-03-14"
       }
     ],
     "sourceVenue": "八幡浜市文化会館ゆめみかん",
@@ -863,9 +863,9 @@
         "end": "2027-03-13"
       }
     ],
-    "sourceVenue": "砥部町中央公民館",
+    "sourceVenue": "砥部町中央公民館 講堂",
     "status": "scheduled",
-    "venue": "砥部町中央公民館",
+    "venue": "砥部町中央公民館 講堂",
     "municipality": "砥部町",
     "lat": 33.749997,
     "lng": 132.791432,
@@ -879,9 +879,9 @@
         "end": "2027-02-28"
       }
     ],
-    "sourceVenue": "弓削港 物揚場",
+    "sourceVenue": "上島町弓削港 物揚場",
     "status": "scheduled",
-    "venue": "弓削港 物揚場（ピンは港周辺の目安）",
+    "venue": "上島町弓削港 物揚場（ピンは港周辺の目安）",
     "municipality": "上島町",
     "lat": 34.259628,
     "lng": 133.200452,
@@ -902,5 +902,21 @@
     "lat": 38.840111,
     "lng": 139.897797,
     "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%B1%B1%E5%BD%A2%E7%9C%8C%E5%BA%84%E5%86%85%E7%94%BA%E4%BD%99%E7%9B%AE%E5%AD%97%E4%BB%B2%E8%B0%B7%E5%9C%B0280"
+  },
+  "event-28999296d373968b": {
+    "official": "https://www.city.hashimoto.lg.jp/guide/shobohonbu/oshirase/oshirase/23755.html",
+    "sessions": [
+      {
+        "start": "2027-01-10",
+        "end": "2027-01-10"
+      }
+    ],
+    "sourceVenue": "キッズコーナー：橋本市保健福祉センター／部隊行進：橋本市保健福祉センター東側道路／放水訓練：橋本小学校南側 紀の川右岸河川敷",
+    "status": "scheduled",
+    "venue": "キッズコーナー：橋本市保健福祉センター（地図のピン）／部隊行進：橋本市保健福祉センター東側道路／放水訓練：橋本小学校南側 紀の川右岸河川敷",
+    "municipality": "橋本市",
+    "lat": 34.315044,
+    "lng": 135.604477,
+    "positionSource": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%92%8C%E6%AD%8C%E5%B1%B1%E7%9C%8C%E6%A9%8B%E6%9C%AC%E5%B8%82%E6%9D%B1%E5%AE%B61%E4%B8%81%E7%9B%AE3-1"
   }
 }

@@ -9,8 +9,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from collect_events import (
     active_sessions, activities_for, apply_reviewed_changes, apply_reviewed_venues, comparable_venue, deduplicate, event_delta, event_status,
-    collect, confirm, found_sessions, geocoded_venue, official_content, organizer_lead, venue_from,
+    collect, confirm, found_sessions, geocoded_venue, official_content, organizer_lead, venue_from, time_from, visitor_programs, RestrictedEvent,
 )
+from ehime_schedule import read_rows
 from event_changes import change_entry, pdf_program_rows, program_changes
 from event_feed import JAPAN, NOTE, safe_url, validate_feed
 from event_sources import Discovery, PageParser, dates, government
@@ -21,6 +22,52 @@ END = date(2027, 4, 3)
 
 
 class EventCollectionTests(unittest.TestCase):
+    def test_ongoing_display_keeps_its_official_opening_day(self):
+        blocks = [("dt", "開催期間"), ("dd", "2026年11月25日(水曜日)から2026年12月16日(水曜日)まで")]
+        sessions = ((date(2026, 11, 25), date(2026, 12, 16)),)
+        self.assertEqual(found_sessions(blocks, TODAY, TODAY, END), sessions)
+        self.assertEqual(dates("11月25日(水曜)から28日", TODAY),
+                         [(date(2026, 11, 25), date(2026, 11, 28))])
+
+    def test_period_heading_and_admission_roles(self):
+        blocks = [("h2", "期間"), ("li", "2027年1月9日(土曜日)10時00分から2027年1月9日(土曜日)12時15分"),
+                  ("p", "※9時00分開場"), ("h2", "申込方法"), ("h3", "期間"), ("p", "2026年12月8日")]
+        self.assertEqual(found_sessions(blocks, TODAY, TODAY, END), ((date(2027, 1, 9), date(2027, 1, 9)),))
+        self.assertEqual(time_from(blocks), "10:00〜12:15（09:00開場）")
+        self.assertEqual(time_from([("h3", "日時"), ("p", "午後1時30分開演(午後1時から入場いただけます)")]),
+                         "13:00入場・13:30開演")
+
+    def test_public_itinerary_excludes_restricted_and_historical_venues(self):
+        blocks = [("h2", "開催日時・場所"), ("p", "〇屋内式典:9時00分~ 市民会館"),
+                  ("p", "※市民の方々は屋内式典会場に入場できません。"),
+                  ("p", "〇部隊行進:10時20分~ 保健センター東側道路"),
+                  ("p", "〇キッズコーナー:8時30分~10時00分 保健センター"),
+                  ("h3", "前回の様子"), ("p", "〇放水訓練:10時00分~ 市民公園")]
+        self.assertEqual(visitor_programs(blocks), [
+            ("08:30", "キッズコーナー", "08:30〜10:00", "保健センター"),
+            ("10:20", "部隊行進", "10:20", "保健センター東側道路")])
+        with self.assertRaises(RestrictedEvent):
+            visitor_programs(blocks[:3])
+
+    def test_merged_pdf_dates_and_separate_rainy_day_venues(self):
+        title = "令和9年出初式日程表 上段:晴天 下段:雨天 愛媛県消防協会"
+        table = [["", "日付", "曜日", "市・町", "時間", "場所"],
+                 ["1", "3月7日", "日", "新居浜市", "9:00", "山根市民グラウンド"],
+                 [None, None, None, None, "10:30", "新居浜市民文化センター"],
+                 ["2", None, None, "大洲市", "9:30", "五郎大橋上流河川敷グラウンド"],
+                 [None, None, None, None, "10:30", "大洲市民会館"]]
+        with patch("ehime_schedule.TOWNS", {"新居浜市", "大洲市"}):
+            rows = read_rows(title, table)
+            self.assertEqual([r[0] for r in rows], ["2027-03-07", "2027-03-07"])
+            self.assertEqual(rows[1][-1], "雨天時 10:30 大洲市民会館")
+            with self.assertRaises(ValueError):
+                read_rows(title, table[:-1])
+            table[1][1] = "3月14日"
+            self.assertEqual(read_rows(title, table)[1][0], "2027-03-14")
+            table[1][2] = "土"
+            with self.assertRaises(ValueError):
+                read_rows(title, table)
+
     def test_geocodes_address_below_venue_in_the_same_official_section(self):
         match = {"properties": {"title": "山形県庄内町余目仲谷地２８０番地"},
                  "geometry": {"coordinates": [139.897797, 38.840111]}}
@@ -253,7 +300,7 @@ class EventCollectionTests(unittest.TestCase):
                     {"start": "2026-12-03", "end": "2026-12-04"},
                     {"start": "2026-12-06", "end": "2026-12-06"}]
         self.assertEqual(active_sessions(sessions, TODAY),
-                         [{"start": "2026-12-04", "end": "2026-12-04"}, sessions[2]])
+                         [sessions[1], sessions[2]])
         a = {"id": "a", "status": "scheduled", "verifiedOn": "2026-12-04"}
         b = {"id": "b", "status": "cancelled", "verifiedOn": "2026-12-04"}
         self.assertEqual(event_delta({"events": [a]}, {"events": [{**a, "verifiedOn": "2026-12-05"}]}), (0, 0, 0))

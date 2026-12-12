@@ -199,7 +199,7 @@ def validate_feed(payload: bytes, *, initial: bool = False) -> dict:
                 raise ValueError("invalid event session")
             start, end = iso_day(session["start"]), iso_day(session["end"])
             if (end < start or (end - start).days > 366 or (previous and start <= previous)
-                    or (version == 2 and set(data["sources"]) == SOURCES and start < checked)):
+                    or (version == 2 and set(data["sources"]) == SOURCES and end < checked)):
                 raise ValueError("invalid event date interval")
             previous = end
         tags = event["activities"]
