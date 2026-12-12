@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self'; img-src 'self' https://cyberjapandata.gsi.go.jp data:; connect-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'; script-src 'self' https://www.googletagmanager.com; script-src-attr 'none'; style-src 'self'; img-src 'self' https://cyberjapandata.gsi.go.jp https://*.google-analytics.com data:; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="地図とカレンダーで、近くの防災イベントを探そう。開催日・エリア・体験内容で絞り込み、主催者の公式情報を確認できます。">
   <meta property="og:type" content="website">
@@ -13,9 +13,10 @@
   <link rel="canonical" href="https://bousai-wx-lab.github.io/bousai-event-map/">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/leaflet.css">
-  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./site.css?v=analytics">
   <script defer src="./vendor/leaflet.js"></script>
   <script type="module" src="./app.mjs?v=guide-link"></script>
+  <script type="module" src="./analytics-consent.js"></script>
   <title>ぼうさいみっけ | Bousai Event Map</title>
 </head>
 <body>
@@ -27,6 +28,7 @@
       <p>地図とカレンダーで、近くの防災イベントを探そう</p>
     </div>
     <div class="header-links">
+      <button id="analytics-settings" type="button" aria-label="アクセス解析の設定" aria-controls="analytics-consent" aria-expanded="false" hidden>解析設定</button>
       <a id="about-open" href="https://bousai-wx-lab.com/bousai-event-map-guide/">使い方</a>
       <a class="lab-link" href="https://bousai-wx-lab.com/">Bousai Wx Lab</a>
     </div>
@@ -209,5 +211,13 @@
     </dialog>
     <noscript><p class="notice">地図とカレンダーを利用するには、ブラウザのJavaScriptを有効にしてください。</p></noscript>
   </main>
+  <section id="analytics-consent" class="analytics-consent" role="dialog" aria-labelledby="analytics-title" aria-describedby="analytics-description" hidden>
+    <h2 id="analytics-title">アクセス解析について</h2>
+    <p id="analytics-description">許可した場合だけGoogle Analyticsで閲覧数を計測します。検索語や絞り込み条件は送信しません。許可しなくても全機能を利用できます。<a href="https://policies.google.com/technologies/partner-sites?hl=ja">Googleによるデータの利用</a></p>
+    <div class="analytics-actions">
+      <button id="analytics-decline" type="button">許可しない</button>
+      <button id="analytics-accept" type="button">許可する</button>
+    </div>
+  </section>
 </body>
 </html>

@@ -5,6 +5,7 @@
     ".github/workflows/privacy-gate.yml",
     "404.html",
     "README.md",
+    "analytics-consent.js",
     "app.mjs",
     "assets/bousai-mikke-header_2048x74_r01.png",
     "assets/bousai-wx-lab-brand-icon.png",
@@ -114,6 +115,34 @@
     "wwwp.pref.chiba.lg.jp"
   ],
   "allowed_browser_api_fragments": {
+    "analytics-consent.js": {
+      "external_url": [
+        "https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}"
+      ],
+      "localStorage": [
+        "window.localStorage.getItem(CONSENT_KEY)",
+        "window.localStorage.setItem(CONSENT_KEY, value)"
+      ],
+      "document.cookie": [
+        "document.cookie = `${name}=; Max-Age=0; Path=${COOKIE_PATH}; SameSite=Lax; Secure`",
+        "document.cookie = `${name}=; Max-Age=0; Path=${COOKIE_PATH}; Domain=${COOKIE_DOMAIN}; SameSite=Lax; Secure`"
+      ]
+    },
+    "index.html": {
+      "external_url": [
+        "https://www.googletagmanager.com",
+        "https://*.google-analytics.com",
+        "https://policies.google.com/technologies/partner-sites?hl=ja"
+      ]
+    },
+    "release-allowlist.json": {
+      "external_url": [
+        "https://www.googletagmanager.com",
+        "https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}",
+        "https://*.google-analytics.com",
+        "https://policies.google.com/technologies/partner-sites?hl=ja"
+      ]
+    },
     "vendor/leaflet.js": {
       "innerHTML": [
         "teElement(\"div\")).innerHTML=\"<svg/>\",",

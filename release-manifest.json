@@ -19,6 +19,12 @@
       "sha256": "dd7da54ffbfa75990a565ac5c64c882b1e5a2ed04550eb2ba141899ac0cf0416"
     },
     {
+      "bytes": 4329,
+      "mime_type": "text/javascript",
+      "path": "analytics-consent.js",
+      "sha256": "16bb8a7c2043b5ea252b59d1794c91b2b040fd3c059aecec671cb3b4067f0ef8"
+    },
+    {
       "bytes": 44707,
       "mime_type": "text/javascript",
       "path": "app.mjs",
@@ -61,16 +67,16 @@
       "sha256": "df6cd0d43c2ea4ab9513176003293386b3b2641e3c8f273314e4efa7d5346400"
     },
     {
-      "bytes": 14380,
+      "bytes": 15519,
       "mime_type": "text/html",
       "path": "index.html",
-      "sha256": "490032737d48fa7df62585417d744a993770804cbe7fa89f0cf74740c6d2acce"
+      "sha256": "391612e42918cc2ed18d32cfad4439d7c15cdcfdabaa857bcd043a7765f3a1b4"
     },
     {
-      "bytes": 5211,
+      "bytes": 6288,
       "mime_type": "application/json",
       "path": "release-allowlist.json",
-      "sha256": "dbf62affdbee3fff339d0cbc4f2b623328fed852989ef72b2e863474221980af"
+      "sha256": "87affeabf8586c3fa4e6514a97d18be135962c00a817061e00b6733726aa3f21"
     },
     {
       "bytes": 6144,
@@ -157,10 +163,10 @@
       "sha256": "a99ee2a97a62ee1b7e100425081e9366fe15d610b2e4621c1ac49713387dbb66"
     },
     {
-      "bytes": 30119,
+      "bytes": 30814,
       "mime_type": "text/css",
       "path": "site.css",
-      "sha256": "203536642ab531f07dfdca56d3b47a927508b8d357bad2818169251417571901"
+      "sha256": "fbb690b359be1329c1ddc7d0a8712194fe0987227c33aeaa2e04582b1922b5f7"
     },
     {
       "bytes": 6142,
@@ -187,7 +193,7 @@
       "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     }
   ],
-  "generated_at_utc": "2026-12-12T12:29:49+00:00",
+  "generated_at_utc": "2026-12-12T13:00:14+00:00",
   "schema_version": 1,
   "tool_slug": "bousai-event-map"
 }

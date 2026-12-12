@@ -166,6 +166,24 @@ body { margin: 0; background: var(--bg); }
 .header-links a:hover, .header-links button:hover { background: #244a54; }
 .header-links #about-open { text-decoration: none; }
 .header-links :focus-visible { outline-color: #90f3dd; }
+.analytics-consent {
+  position: fixed;
+  z-index: 1100;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(390px, calc(100% - 24px));
+  max-height: calc(100dvh - var(--header-size) - 24px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 4px 18px #142e3633;
+}
+.analytics-consent h2 { margin: 0; font-size: 1rem; }
+.analytics-consent p { margin: 6px 0 12px; font-size: .85rem; }
+.analytics-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.analytics-actions button { color: var(--accent); }
 main { padding: 0; }
 main > .load-status { margin: 14px; }
 .workspace { width: 100%; gap: 0; grid-template-columns: var(--side-width) minmax(0, 1fr); height: calc(100dvh - var(--header-size)); align-items: stretch; }
@@ -318,7 +336,7 @@ dialog > p { font-size: .9rem; line-height: 1.65; }
   .brand-icon { width: 27px; height: 27px; }
   .brand-copy h1 { font-size: 1.04rem; }
   .brand-copy p, .header-links .lab-link { display: none; }
-  .header-links #about-open { min-height: 34px; }
+  .header-links #about-open, .header-links #analytics-settings { min-height: 34px; }
   .workspace { height: calc(100dvh - var(--header-size)); display: flex; flex-direction: column; }
   .sidebar { display: contents; }
   .search-panel { order: 0; padding: 9px 11px; gap: 7px; }
