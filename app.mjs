@@ -1044,8 +1044,7 @@ async function start() {
       ...event,
       searchText: [event.title, event.prefecture + event.municipality, event.venue, event.details,
         ...event.activities.map(tag => activities[tag])].join(" "),
-      sessions: event.sessions.filter(({ end }) => end >= today)
-        .map(({ start, end }) => ({ start: start < today ? today : start, end })),
+      sessions: event.sessions.filter(({ end }) => end >= today),
     })).filter((event) => event.sessions.length)
       .sort((a, b) => a.sessions[0].start.localeCompare(b.sessions[0].start));
   } catch {
