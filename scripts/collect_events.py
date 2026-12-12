@@ -223,7 +223,7 @@ def time_from(blocks):
                 # Some notices repeat the same full date before the closing time.
                 between = re.sub(r"(?<=から)\s*(?:20\d{2}年|令和\d+年)\d+月\d+日(?:\([^)]{1,5}\))?\s*$", "", between)
                 if between in {"から", "〜", "～", "~", "－", "–"}:
-                    interval = values[0] + "〜" + values[1]
+                    interval = interval or (values[0] + "〜" + values[1])
             elif len(values) == 1 and not re.search(r"入場|開場|受付|集合|締切", info):
                 single = single or values[0]
         if all(len(options) == 1 for options in times_by_role.values()):
@@ -488,6 +488,19 @@ def record_changes(doc, title, blocks, latest_status, event, prior, today, *, ve
     date_rows = [text for _, text in main.text_blocks() if not CONTACT.search(text)][:260]
     texts = [text for _, text in blocks]
     schedule_facts = []
+    if previous and previous["time"] != time and latest_status == "scheduled":
+        # Two programs listed together do not establish an organizer time change.
+        # Discard only a same-day inferred reversal corroborated by both current slots.
+        slots = {time_from([("h2", "日時"), ("p", field)]) for field in find_section(blocks, DATE_HEADER)}
+        if {time, previous["time"]} <= slots:
+            reversal = f"開催時間を{time}から{previous['time']}に変更。"
+            retained = [entry for entry in history
+                        if (entry["source"], entry["dateBasis"], entry["on"], entry["summary"])
+                        != (source, "confirmed", today.isoformat(), reversal)]
+            if history and not retained and event["status"] == "changed":
+                event["status"] = "scheduled"
+            history = retained
+            time = ""
     if event["status"] != "cancelled":
         changed_venue = venue if previous and comparable_venue(venue) != comparable_venue(previous["venue"]) else ""
         schedule_facts = compared_changes(previous, event, venue=changed_venue, time=time)

@@ -37,6 +37,11 @@ class EventCollectionTests(unittest.TestCase):
         self.assertEqual(time_from([("h3", "日時"), ("p", "午後1時30分開演(午後1時から入場いただけます)")]),
                          "13:00入場・13:30開演")
 
+    def test_an_attraction_does_not_replace_the_event_opening_time(self):
+        fields = [("h2", "開催日時"), ("p", "令和9年1月6日(水曜日)10時から13時まで"),
+                  ("p", "(ふれあいコーナーは11時40分から13時まで)")]
+        self.assertEqual(time_from(fields), "10:00〜13:00")
+
     def test_public_itinerary_excludes_restricted_and_historical_venues(self):
         blocks = [("h2", "開催日時・場所"), ("p", "〇屋内式典:9時00分~ 市民会館"),
                   ("p", "※市民の方々は屋内式典会場に入場できません。"),
