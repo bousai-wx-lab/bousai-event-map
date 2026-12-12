@@ -8,6 +8,7 @@
     "analytics-consent.js",
     "app.mjs",
     "assets/bousai-mikke-header_2048x74_r01.png",
+    "assets/bousai-mikke-share-card-20261212.png",
     "assets/bousai-wx-lab-brand-icon.png",
     "calendar-notes.mjs",
     "data/events.json",
@@ -170,6 +171,16 @@
       "sha256": "91451e598a11e2b3181ee309097d49a6d4724328269f0de1a862a91b6da83074",
       "width": 2048,
       "height": 74,
+      "bit_depth": 8,
+      "color_type": 2
+    },
+    {
+      "path": "assets/bousai-mikke-share-card-20261212.png",
+      "mime_type": "image/png",
+      "bytes": 2055165,
+      "sha256": "1639cead6d0c97d74938cf166cb751b4d18ee414afec57e2000f11f7b835603e",
+      "width": 1672,
+      "height": 941,
       "bit_depth": 8,
       "color_type": 2
     },
