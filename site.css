@@ -154,9 +154,12 @@ body { margin: 0; background: var(--bg); }
   background: #071d27 url("./assets/bousai-mikke-header_2048x74_r01.png") right bottom / cover no-repeat;
   border-bottom: 1px solid #33615f;
 }
-.brand-copy { display: flex; align-items: baseline; gap: 20px; min-width: 0; }
+.brand-copy { display: flex; align-items: center; gap: 20px; min-width: 0; }
 .brand-copy h1 { font-size: 1.23rem; white-space: nowrap; line-height: 1.2; }
 .brand-copy p { color: #e9f8f6; font-size: .79rem; }
+.brand-link { display: flex; align-items: center; gap: 12px; min-height: 36px; color: inherit; text-decoration: none; }
+.brand-link:hover span { text-decoration: underline; }
+.brand-link:focus-visible { outline-color: #90f3dd; }
 .header-links { margin-left: auto; flex: none; display: flex; gap: 7px; align-items: center; }
 .header-links a, .header-links button {
   display: inline-flex; align-items: center; min-height: 36px; padding: 0 11px; border-radius: 5px;
@@ -334,6 +337,7 @@ dialog > p { font-size: .9rem; line-height: 1.65; }
   :root { --header-size: 48px; }
   .masthead { gap: 8px; background-position: 69% bottom; }
   .brand-icon { width: 27px; height: 27px; }
+  .brand-link { gap: 8px; }
   .brand-copy h1 { font-size: 1.04rem; }
   .brand-copy p, .header-links .lab-link { display: none; }
   .header-links #about-open, .header-links #analytics-settings { min-height: 34px; }
